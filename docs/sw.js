@@ -1,5 +1,5 @@
 /* آزادراه — offline-first: the shop opens even with no internet at all. */
-const CACHE = 'azadrah-v1';
+const CACHE = 'azadrah-v3';   /* bumped on every publish */
 const CORE = ["./", "./index.html", "./deliver/index.json", "./deliver/G100D1.json", "./deliver/G100D15.json", "./deliver/G100D30.json", "./deliver/G100D7.json", "./deliver/G10D1.json", "./deliver/G10D15.json", "./deliver/G10D30.json", "./deliver/G10D7.json", "./deliver/G20D1.json", "./deliver/G20D15.json", "./deliver/G20D30.json", "./deliver/G20D7.json", "./deliver/G2D1.json", "./deliver/G2D15.json", "./deliver/G2D30.json", "./deliver/G2D7.json", "./deliver/G30D1.json", "./deliver/G30D15.json", "./deliver/G30D30.json", "./deliver/G30D7.json", "./deliver/G50D1.json", "./deliver/G50D15.json", "./deliver/G50D30.json", "./deliver/G50D7.json", "./deliver/G5D1.json", "./deliver/G5D15.json", "./deliver/G5D30.json", "./deliver/G5D7.json"];
 
 self.addEventListener('install', (event) => {
