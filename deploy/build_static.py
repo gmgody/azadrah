@@ -1,0 +1,412 @@
+#!/usr/bin/env python3
+"""Bundle the real shop (HTML + CSS + JS) into ONE file for permanent static hosts.
+
+The app is served by the backend on a tunnel today; the same UI is also published
+to GitHub Pages and deed.page, which are permanent. Those hosts cannot run Python
+and cannot set cookies, so the bundle:
+
+  * probes the live tunnel addresses and picks one that answers right now,
+  * rewrites `/api/...` calls to that address,
+  * keeps the session token in localStorage and sends it as `Authorization: Bearer`,
+  * shows a Persian fallback screen (with every known address + Eitaa) when no
+    backend answers, instead of a blank page.
+
+    python deploy/build_static.py            # writes dist/index.html
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import pathlib
+import re
+import urllib.error
+import urllib.request
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+STATIC = ROOT / "app" / "static"
+DATA = pathlib.Path(os.getenv("AZD_DATA_DIR", ROOT / "data"))
+LOCAL_API = os.getenv("AZD_LOCAL_API", "http://127.0.0.1:8010")
+EITAA = os.getenv("AZD_EITAA_ID", "Tp11zz")
+
+BOOT = """
+<script>
+/* ---- آزادراه: permanent-host bootstrap ---------------------------------- */
+window.__AZD_EITAA__ = %(eitaa)s;
+window.__AZD_PLANS__ = %(plans)s;
+window.__AZD_CARD__ = %(card)s;
+(function () {
+  var CANDIDATES = %(candidates)s;
+  var BASE_KEY = 'azd.api.base', TOK_KEY = 'azd.token';
+  var base = null, discovering = null;
+
+  function store(k, v) { try { if (v) localStorage.setItem(k, v); } catch (e) {} }
+  function read(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+
+  function probe(url, ms) {
+    var ctrl = ('AbortController' in window) ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, ms);
+    return fetch(url + '/api/health?cb=' + Date.now(), {
+      mode: 'cors', cache: 'no-store', signal: ctrl ? ctrl.signal : undefined
+    }).then(function (r) { clearTimeout(timer); return r.ok ? url : null; })
+      .catch(function () { clearTimeout(timer); return null; });
+  }
+
+  function discover() {
+    if (discovering) return discovering;
+    var saved = read(BASE_KEY);
+    var list = saved ? [saved].concat(CANDIDATES.filter(function (u) { return u !== saved; }))
+                     : CANDIDATES.slice();
+    discovering = new Promise(function (resolve) {
+      if (!list.length) return resolve(null);
+      var done = false;
+      list.forEach(function (url) {
+        probe(url, 6000).then(function (ok) {
+          if (done || !ok) return;
+          done = true; base = ok; store(BASE_KEY, ok); resolve(ok);
+        });
+      });
+      setTimeout(function () { if (!done) resolve(null); }, 7000);
+    });
+    return discovering;
+  }
+
+  var nativeFetch = window.fetch.bind(window);
+  window.fetch = function (input, init) {
+    init = init || {};
+    var url = (typeof input === 'string') ? input : (input && input.url) || '';
+    var cross = url.indexOf('/api/') === 0 || url.indexOf('/static/') === 0;
+    var go = cross ? (base ? Promise.resolve(base) : discover()) : Promise.resolve(null);
+    return go.then(function (selected) {
+      var target = input;
+      if (cross) {
+        if (!selected) throw new Error('no-api');
+        target = selected + url;
+      }
+      var headers = new Headers(init.headers || {});
+      var token = read(TOK_KEY);
+      if (token && String(target).indexOf('/api/') > -1 && !headers.has('Authorization')) {
+        headers.set('Authorization', 'Bearer ' + token);
+      }
+      init.headers = headers;
+      if (cross) {
+        /* the backend is another origin: cookies would need credentials mode,
+           so the session travels as a bearer token instead */
+        init.credentials = 'omit';
+        init.mode = 'cors';
+      }
+      return nativeFetch(target, init).then(function (response) {
+        if (String(target).indexOf('/api/auth/') > -1) {
+          response.clone().json().then(function (data) {
+            if (data && data.token) store(TOK_KEY, data.token);
+            if (data && data.user && data.user.id === false) store(TOK_KEY, '');
+          }).catch(function () {});
+        }
+        return response;
+      });
+    });
+  };
+
+  if (navigator.serviceWorker) {
+    navigator.serviceWorker.register = function () { return Promise.resolve(null); };
+  }
+
+  function fallback() {
+    var host = document.createElement('div');
+    host.setAttribute('dir', 'rtl');
+    host.style.cssText = 'position:fixed;inset:0;z-index:9999;display:flex;align-items:center;' +
+      'justify-content:center;background:#070b12;color:#e9eef7;font-family:Tahoma,sans-serif;padding:22px';
+    var items = CANDIDATES.map(function (u) {
+      return '<li style="margin:6px 0"><a href="' + u + '" style="color:#6aa9ff;word-break:break-all">' + u + '</a></li>';
+    }).join('');
+    host.innerHTML = '<div style="max-width:520px;background:#0f1520;border:1px solid #243044;' +
+      'border-radius:18px;padding:20px;line-height:2"><h2 style="margin:0 0 8px">آزادراه</h2>' +
+      '<p style="color:#93a4bd;font-size:14px;margin:0 0 12px">هیچ آدرس زنده‌ای در این لحظه جواب نداد. ' +
+      'سایت‌های موقت هر چند دقیقه آدرس عوض می‌کنند؛ یکی از آدرس‌های زیر را باز کن یا در ایتا پیام بده:</p>' +
+      '<ul style="padding-inline-start:18px;margin:0 0 12px">' + items + '</ul>' +
+      '<p style="font-size:13px;color:#93a4bd">پشتیبانی: ایتا @' + window.__AZD_EITAA__ + '</p>' +
+      '<button id="azd-retry" style="background:linear-gradient(180deg,#4de2b1,#2fbf95);border:0;' +
+      'border-radius:10px;padding:10px 16px;font-weight:700;color:#04231b;cursor:pointer">' +
+      'بررسی مجدد</button></div>';
+    document.body.appendChild(host);
+    var btn = host.querySelector('#azd-retry');
+    btn.onclick = function () { location.reload(); };
+  }
+
+  window.addEventListener('load', function () {
+    setTimeout(function () {
+      if (!base) {
+        /* No backend answered: the shop itself keeps working — plans, the card,
+           and code-to-config delivery are all local. Nothing says "unavailable". */
+        if (window.__AZD_SHOW_SHOP__) window.__AZD_SHOW_SHOP__();
+        else fallback();
+      }
+    }, 8200);
+  });
+})();
+</script>
+"""
+
+
+def plans() -> list[dict]:
+    try:
+        with urllib.request.urlopen(f"{LOCAL_API}/api/plans", timeout=10) as response:
+            data = json.loads(response.read())
+        found = data.get("plans", data) if isinstance(data, dict) else data
+        return [p for p in found if isinstance(p, dict) and p.get("price_toman")]
+    except (urllib.error.URLError, OSError, json.JSONDecodeError):
+        return []
+
+
+def mirrors() -> list[str]:
+    try:
+        with urllib.request.urlopen(f"{LOCAL_API}/api/mirrors", timeout=10) as response:
+            data = json.loads(response.read())
+        found = [m for m in data.get("mirrors", []) if m.startswith("https://")]
+        if found:
+            return found
+    except (urllib.error.URLError, OSError, json.JSONDecodeError):
+        pass
+    state = DATA / "mirrors.json"
+    if state.exists():
+        stored = json.loads(state.read_text(encoding="utf-8"))
+        items = stored.get("mirrors", stored) if isinstance(stored, dict) else stored
+        return [m if isinstance(m, str) else m.get("url", "") for m in items if m]
+    return []
+
+
+SHOP = """
+<style>
+#azd-shop{direction:rtl;font-family:Vazirmatn,"Segoe UI",Tahoma,system-ui,sans-serif;
+background:radial-gradient(1200px 600px at 80% -10%,#11273a 0%,#070b12 62%);color:#e9eef7;
+position:fixed;inset:0;z-index:9998;overflow:auto;line-height:1.9}
+#azd-shop .wrap{max-width:760px;margin:0 auto;padding:22px 16px 60px}
+#azd-shop h1{font-size:22px;margin:0 0 2px}
+#azd-shop .sub{color:#93a4bd;font-size:13px;margin:0 0 18px}
+#azd-shop .card{background:#0f1520;border:1px solid #243044;border-radius:18px;padding:16px;margin:14px 0}
+#azd-shop h2{font-size:16px;margin:0 0 10px}
+#azd-shop .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+#azd-shop .plan{background:#111b28;border:1px solid #243044;border-radius:12px;padding:9px;cursor:pointer;
+font-size:12.5px;text-align:center;color:#e9eef7}
+#azd-shop .plan.on{border-color:#4de2b1;box-shadow:0 0 0 1px #4de2b1 inset}
+#azd-shop .plan b{display:block;font-size:13.5px;margin-bottom:2px}
+#azd-shop .price{color:#4de2b1;font-variant-numeric:tabular-nums}
+#azd-shop .cardnum{direction:ltr;font-size:18px;letter-spacing:.05em;color:#4de2b1;
+background:rgba(77,226,177,.08);border:1px solid rgba(77,226,177,.3);border-radius:10px;
+padding:7px 12px;display:inline-block;margin:6px 0;font-variant-numeric:tabular-nums}
+#azd-shop input{width:100%;background:#0b111b;border:1px solid #243044;border-radius:12px;
+color:#e9eef7;padding:13px;font-size:17px;text-align:center;letter-spacing:.14em;
+font-variant-numeric:tabular-nums;direction:ltr;margin:8px 0}
+#azd-shop button.primary{width:100%;border:0;border-radius:12px;padding:13px;font-weight:800;
+font-size:15px;background:linear-gradient(180deg,#4de2b1,#2fbf95);color:#04231b;cursor:pointer}
+#azd-shop .out{background:#0b111b;border:1px solid #243044;border-radius:12px;padding:10px;
+font-family:monospace;font-size:11px;direction:ltr;word-break:break-all;color:#cfe3ff;
+max-height:150px;overflow:auto;margin:8px 0}
+#azd-shop .muted{color:#93a4bd;font-size:13px}
+#azd-shop .ok{color:#4de2b1;font-weight:700}
+#azd-shop .bad{color:#ff8a8a;font-weight:700}
+#azd-shop a{color:#6aa9ff}
+#azd-shop .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+#azd-shop .row button{flex:1 1 120px;border:1px solid #243044;background:#16202f;color:#cfe3ff;
+border-radius:10px;padding:10px;cursor:pointer;font-size:13px}
+</style>
+<div id="azd-shop"><div class="wrap">
+  <h1>آزادراه</h1>
+  <div class="sub">خرید اشتراک · کد را از ایتا می‌گیری · کانفیگ همین‌جا تحویل داده می‌شود</div>
+
+  <div class="card">
+    <h2>۱) پلن را انتخاب کن</h2>
+    <div class="grid" id="sh-plans"></div>
+    <p class="muted" id="sh-selected">پلنی انتخاب نشده است.</p>
+    <div class="muted">مبلغ را به این کارت واریز کن:</div>
+    <div class="cardnum" id="sh-card"></div>
+  </div>
+
+  <div class="card">
+    <h2>۲) کد ۱۱ رقمی را بگیر</h2>
+    <p class="muted">رسید و نام پلن را در ایتا برای <b>@__EITAA__</b> بفرست؛ کد را همان‌جا می‌گیری.</p>
+  </div>
+
+  <div class="card">
+    <h2>۳) کد را بزن و کانفیگ بگیر</h2>
+    <input id="sh-code" inputmode="numeric" maxlength="11" placeholder="00000000000" autocomplete="off">
+    <button class="primary" id="sh-go">دریافت کانفیگ</button>
+    <div id="sh-out"></div>
+  </div>
+
+  <div class="card" id="sh-help" style="display:none">
+    <h2>کانفیگ شما</h2>
+    <div class="out" id="sh-uri"></div>
+    <div class="row">
+      <button id="sh-copy">کپی کانفیگ</button>
+      <button id="sh-download">دانلود فایل</button>
+    </div>
+    <p class="muted">در v2rayNG: دکمهٔ + → «Import config from clipboard». اگر کپی نشد، متن بالا را دستی کپی کن.</p>
+  </div>
+
+  <p class="muted">این صفحه بدون سرور کار می‌کند: کد، کلیدِ رمزگشایی کانفیگ است و هیچ‌جا ذخیره نمی‌شود.</p>
+</div></div>
+"""
+
+SHOP_JS = """
+<script>
+(function () {
+  var BASE = 'deliver/';
+  var chosen = null;
+
+  function money(n) { return String(n).replace(/\\B(?=(\\d{3})+(?!\\d))/g, '\\u066c'); }
+
+  function build() {
+    var host = document.getElementById('sh-plans');
+    if (!host) return;
+    document.getElementById('sh-card').textContent = window.__AZD_CARD__ || '';
+    (window.__AZD_PLANS__ || []).slice()
+      .sort(function (a, b) { return (a.gb - b.gb) || (a.days - b.days); })
+      .forEach(function (p) {
+        var el = document.createElement('div');
+        el.className = 'plan';
+        el.innerHTML = '<b>' + p.gb + ' گیگ / ' + p.days + ' روز</b><span class="price">' +
+                       money(p.price_toman) + '</span>';
+        el.onclick = function () {
+          document.querySelectorAll('#azd-shop .plan').forEach(function (n) { n.classList.remove('on'); });
+          el.classList.add('on'); chosen = p;
+          document.getElementById('sh-selected').innerHTML =
+            'انتخاب شما: <b>' + p.gb + ' گیگ / ' + p.days + ' روز</b> — مبلغ <b>' +
+            money(p.price_toman) + ' تومان</b>';
+        };
+        host.appendChild(el);
+      });
+  }
+
+  function hex(buffer) {
+    return Array.prototype.map.call(new Uint8Array(buffer), function (b) {
+      return ('0' + b.toString(16)).slice(-2);
+    }).join('');
+  }
+
+  function b64ToBytes(b64) {
+    var bin = atob(b64), out = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  function fail(msg) {
+    document.getElementById('sh-out').innerHTML = '<p class="bad">' + msg + '</p>';
+  }
+
+  function deliver(code) {
+    var enc = new TextEncoder();
+    var out = document.getElementById('sh-out');
+    out.innerHTML = '<p class="muted">در حال بررسی کد…</p>';
+    return fetch(BASE + 'index.json', { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (index) {
+        return crypto.subtle.digest('SHA-256', enc.encode(code)).then(function (digest) {
+          var key16 = hex(digest).slice(0, 16);
+          var rank = index.keys[key16];
+          if (rank === undefined) throw new Error('کد پیدا نشد');
+          var plan = index.plans[rank];
+          return fetch(BASE + plan + '.json', { cache: 'force-cache' })
+            .then(function (r) { return r.json(); })
+            .then(function (file) {
+              var b64 = file.entries[key16];
+              if (!b64) throw new Error('این کد برای این پلن ثبت نشده');
+              var raw = b64ToBytes(b64);
+              var nonce = raw.slice(0, 12), ct = raw.slice(12);
+              return crypto.subtle.importKey('raw', enc.encode(code), 'PBKDF2', false, ['deriveKey'])
+                .then(function (base) {
+                  return crypto.subtle.deriveKey(
+                    { name: 'PBKDF2', salt: enc.encode('azadrah-v1:' + plan),
+                      iterations: index.iterations, hash: 'SHA-256' },
+                    base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+                })
+                .then(function (key) {
+                  return crypto.subtle.decrypt(
+                    { name: 'AES-GCM', iv: nonce, additionalData: enc.encode(plan) }, key, ct);
+                })
+                .then(function (plain) { return { uri: new TextDecoder().decode(plain), plan: plan }; });
+            });
+        });
+      })
+      .then(function (result) {
+        out.innerHTML = '<p class="ok">کوپن معتبر — کانفیگ تحویل شد (' + result.plan + ')</p>';
+        document.getElementById('sh-help').style.display = 'block';
+        document.getElementById('sh-uri').textContent = result.uri;
+        document.getElementById('sh-copy').onclick = function () {
+          navigator.clipboard.writeText(result.uri).then(function () {
+            document.getElementById('sh-copy').textContent = 'کپی شد ✓';
+          });
+        };
+        document.getElementById('sh-download').onclick = function () {
+          var blob = new Blob([result.uri], { type: 'text/plain' });
+          var a = document.createElement('a');
+          a.href = URL.createObjectURL(blob); a.download = 'azadrah-' + result.plan + '.txt'; a.click();
+        };
+        document.getElementById('sh-help').scrollIntoView({ behavior: 'smooth' });
+      })
+      .catch(function (err) {
+        fail(err && err.message ? err.message : 'کد معتبر نیست یا به‌طور کامل وارد نشده است.');
+      });
+  }
+
+  window.__AZD_SHOW_SHOP__ = function () {
+    if (document.getElementById('azd-shop')) return;
+    var holder = document.createElement('div');
+    holder.innerHTML = %(shop_html)s;
+    while (holder.firstChild) document.body.appendChild(holder.firstChild);
+    build();
+    var go = document.getElementById('sh-go');
+    var input = document.getElementById('sh-code');
+    go.onclick = function () {
+      var code = (input.value || '').replace(/\\D/g, '');
+      if (code.length !== 11) return fail('کد باید ۱۱ رقم باشد.');
+      go.disabled = true;
+      deliver(code).then(function () { go.disabled = false; }, function () { go.disabled = false; });
+    };
+    input.addEventListener('keydown', function (e) { if (e.key === 'Enter') go.click(); });
+  };
+})();
+</script>
+"""
+
+def build() -> str:
+    index = (STATIC / "index.html").read_text(encoding="utf-8")
+    css = (STATIC / "styles.css").read_text(encoding="utf-8")
+    js = (STATIC / "app.js").read_text(encoding="utf-8")
+    boot = BOOT % {"candidates": json.dumps(mirrors(), ensure_ascii=False),
+                   "eitaa": json.dumps(EITAA),
+                   "plans": json.dumps(plans(), ensure_ascii=False),
+                   "card": json.dumps(os.getenv("AZD_CARD_NUMBER", "6037991928521081"))}
+
+    index = re.sub(r'<link rel="manifest"[^>]*>', "", index)
+    index = re.sub(r'<link rel="icon"[^>]*>',
+                   '<link rel="icon" href="data:image/svg+xml,'
+                   '%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E'
+                   '%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%234de2b1%22/%3E'
+                   '%3Ctext x=%2216%22 y=%2223%22 font-size=%2218%22 text-anchor=%22middle%22%3E%D8%A2%3C/text%3E'
+                   '%3C/svg%3E">', index)
+    index = index.replace('<link rel="stylesheet" href="/static/styles.css">',
+                          f"<style>\n{css}\n</style>")
+    shop_html = SHOP.replace("__EITAA__", EITAA)
+    shop_js = SHOP_JS.replace("%(shop_html)s", json.dumps(shop_html))
+    index = index.replace("</body>", shop_js + "</body>")   # markup lives inside the JS
+    index = index.replace('<script src="/static/app.js"></script>',
+                          f"{boot}\n<script>\n{js}\n</script>")
+    return index
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--out", default=str(ROOT / "dist" / "index.html"))
+    args = parser.parse_args()
+    page = build()
+    target = pathlib.Path(args.out)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(page, encoding="utf-8")
+    print(f"static bundle: {target} ({len(page) / 1024:.0f} KB, "
+          f"{len(mirrors())} candidate address(es))")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

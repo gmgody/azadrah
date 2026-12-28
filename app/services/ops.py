@@ -56,7 +56,7 @@ def publish_pages() -> bool:
     _last_publish = time.time()
     env = {**os.environ, "AZD_PUBLIC_URL": url, "AZD_LOCAL_API": url}
     ok = False
-    for script in ("publish_pointer.py", "publish_telegraph.py"):
+    for script in ("publish_github_pages.py", "publish_pointer.py", "publish_telegraph.py"):
         path = ROOT / "deploy" / script
         if not path.exists():
             continue
