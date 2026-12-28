@@ -1,199 +1,1011 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex">
-<title>آزادراه — فروشگاه اشتراک</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>آزادراه — کانفیگ پرسرعت با تحویل خودکار</title>
+<meta name="description" content="آزادراه: خرید کانفیگ تست و اشتراک با حجم و زمان دلخواه، تحویل با کد یک‌بارمصرف، و دستیار هوش مصنوعی.">
+<meta name="theme-color" content="#070b14">
+
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%234de2b1%22/%3E%3Ctext x=%2216%22 y=%2223%22 font-size=%2218%22 text-anchor=%22middle%22%3E%D8%A2%3C/text%3E%3C/svg%3E">
 <style>
-:root{--bg:#070b12;--card:#0f1520;--line:#243044;--ink:#e9eef7;--muted:#93a4bd;
---ok:#4de2b1;--warn:#ffd479;--accent:#6aa9ff}
+:root{
+  --bg:#070b14; --panel:#0d1424; --panel2:#111c30; --line:#1f2f4d;
+  --text:#e9eefb; --muted:#93a4c4; --accent:#4de2b1; --accent2:#6aa9ff;
+  --warn:#ffcf6a; --danger:#ff7a7a; --ok:#4de2b1; --radius:16px;
+}
 *{box-sizing:border-box}
-body{margin:0;background:radial-gradient(1200px 600px at 80% -10%,#11273a 0%,var(--bg) 62%);
-color:var(--ink);font-family:Vazirmatn,"Segoe UI",Tahoma,system-ui,sans-serif;line-height:1.9}
-main{max-width:760px;margin:0 auto;padding:26px 16px 60px}
-header{display:flex;align-items:center;gap:10px;margin-bottom:6px}
-.logo{width:38px;height:38px;border-radius:12px;background:linear-gradient(145deg,#4de2b1,#2f8fdd);
-display:grid;place-items:center;font-weight:800;color:#04231b}
-h1{font-size:22px;margin:0}
-.sub{color:var(--muted);font-size:13.5px;margin:2px 0 20px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin:14px 0}
-h2{font-size:16px;margin:0 0 10px}
-.go{display:block;text-align:center;text-decoration:none;border-radius:13px;padding:14px;
-font-weight:800;font-size:16px;background:linear-gradient(180deg,#4de2b1,#2fbf95);color:#04231b;
-margin:10px 0}
-.go.wait{background:#1b2739;color:var(--muted)}
-.alt{display:inline-block;margin-inline-end:8px;background:#16202f;border:1px solid var(--line);
-color:var(--accent);text-decoration:none;border-radius:10px;padding:7px 11px;font-size:13px}
-ul,ol{padding-inline-start:20px;color:var(--muted);font-size:14px;margin:8px 0}
-li{margin:4px 0}
-li a{color:var(--accent);word-break:break-all}
-table{width:100%;border-collapse:collapse;font-size:13.5px}
-th,td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right}
-th{color:var(--muted);font-weight:600;font-size:12.5px}
-.num{font-variant-numeric:tabular-nums;direction:ltr;text-align:left}
-.muted{color:var(--muted)}
-.card-num{display:inline-block;direction:ltr;font-size:19px;letter-spacing:.06em;
-font-variant-numeric:tabular-nums;color:var(--ok);background:rgba(77,226,177,.08);
-border:1px solid rgba(77,226,177,.3);border-radius:10px;padding:7px 12px;margin:6px 0}
-.state{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--muted);flex-wrap:wrap}
-.dot{width:9px;height:9px;border-radius:50%;background:#3a4a63;display:inline-block}
-.dot.ok{background:var(--ok)}
-.dot.bad{background:#ff6b6b}
-.limits{border-color:rgba(255,212,121,.35);background:rgba(255,212,121,.07);color:#f0d9a3;font-size:13px}
-footer{color:var(--muted);font-size:12px;text-align:center;margin-top:24px}
-.badge{display:inline-block;font-size:11px;color:var(--muted);border:1px solid var(--line);
-border-radius:999px;padding:2px 9px;margin-inline-start:6px}
-@media(max-width:420px){h1{font-size:19px}table{font-size:12.5px}}
+html,body{margin:0;padding:0}
+body{
+  background:
+    radial-gradient(900px 420px at 88% -8%, rgba(77,226,177,.12), transparent 60%),
+    radial-gradient(760px 380px at 6% 0%, rgba(106,169,255,.14), transparent 55%),
+    var(--bg);
+  color:var(--text);
+  font-family:"Vazirmatn","IRANSans","Segoe UI",Tahoma,system-ui,sans-serif;
+  line-height:1.8; font-size:15px; -webkit-font-smoothing:antialiased;
+  min-height:100vh; display:flex; flex-direction:column;
+}
+a{color:var(--accent2)}
+.hidden{display:none !important}
+main{flex:1; width:100%; max-width:820px; margin:0 auto; padding:14px 14px 32px}
+h1{font-size:20px;margin:0 0 6px}
+h2{font-size:17px;margin:0 0 8px}
+h3{font-size:15px;margin:0 0 6px}
+.muted{color:var(--muted);font-size:13.5px}
+.hint{color:var(--muted);font-size:12.5px;background:rgba(106,169,255,.08);
+  border:1px solid rgba(106,169,255,.25);border-radius:12px;padding:8px 11px;margin:4px 0 8px}
+.error{color:#ffd2d2;background:rgba(255,122,122,.12);border:1px solid rgba(255,122,122,.35);
+  border-radius:12px;padding:9px 12px;font-size:13px;margin:8px 0 0}
+.tiny{font-size:11.5px;color:#66748f}
+.notice{border-inline-start:3px solid var(--warn);background:rgba(255,207,106,.08);
+  border-radius:0 12px 12px 0;padding:10px 13px;font-size:13px;color:#f2e5c4;margin-top:12px}
+
+/* header */
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:12px 14px;border-bottom:1px solid var(--line);background:rgba(7,11,20,.75);
+  position:sticky;top:0;z-index:20;backdrop-filter:blur(10px)}
+.brand{display:flex;align-items:center;gap:10px}
+.brand small{display:block;color:var(--muted);font-size:11.5px;line-height:1.2}
+.logo{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-weight:800;
+  color:#04231b;background:linear-gradient(160deg,#4de2b1,#2fbf95);box-shadow:0 8px 22px rgba(77,226,177,.28)}
+.top-right{display:flex;align-items:center;gap:8px}
+.chip{font-size:11.5px;border:1px solid var(--line);border-radius:999px;padding:4px 10px;color:var(--muted);
+  background:rgba(255,255,255,.03);white-space:nowrap}
+.chip.ok{color:var(--ok);border-color:rgba(77,226,177,.4);background:rgba(77,226,177,.1)}
+.chip.warn{color:var(--warn);border-color:rgba(255,207,106,.4);background:rgba(255,207,106,.1)}
+.chip.small{font-size:10.5px;padding:2px 8px}
+
+/* cards & controls */
+.card{background:linear-gradient(170deg,rgba(17,28,48,.94),rgba(10,16,28,.94));
+  border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:14px;
+  box-shadow:0 18px 44px rgba(0,0,0,.35)}
+.stack{display:flex;flex-direction:column;gap:10px}
+.row{display:flex;gap:8px;align-items:center}
+label{display:flex;flex-direction:column;gap:5px;font-size:13px;color:#c8d5ee}
+label.inline{flex-direction:row;align-items:center;gap:8px;margin:6px 0 10px}
+input,select,button,textarea{font-family:inherit;font-size:14px}
+input,select,textarea{background:#0a1120;border:1px solid var(--line);color:var(--text);
+  border-radius:12px;padding:10px 12px;width:100%}
+input:focus,select:focus{outline:2px solid rgba(77,226,177,.35);border-color:rgba(77,226,177,.5)}
+button{cursor:pointer;border-radius:12px;padding:10px 14px;border:1px solid var(--line);
+  background:var(--panel2);color:var(--text);transition:.15s}
+button:hover{border-color:rgba(77,226,177,.5)}
+button.primary{background:linear-gradient(180deg,#4de2b1,#2fbf95);color:#04231b;font-weight:700;
+  border-color:transparent;width:100%}
+button.primary:disabled{opacity:.55;cursor:not-allowed}
+button.ghost{background:transparent;padding:6px 12px;font-size:12.5px;color:var(--muted)}
+button.copy{padding:6px 10px;font-size:12px;background:rgba(106,169,255,.12);
+  border-color:rgba(106,169,255,.35);color:#cfe0ff;white-space:nowrap}
+
+/* tabs */
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.tab{font-size:12.5px;padding:7px 12px;border-radius:999px;background:rgba(255,255,255,.03);color:var(--muted)}
+.tab.active{background:rgba(77,226,177,.14);border-color:rgba(77,226,177,.45);color:#d9fff4}
+.main-tabs{position:sticky;top:63px;z-index:15;background:rgba(7,11,20,.9);padding:8px 0;
+  backdrop-filter:blur(8px);justify-content:center}
+
+/* chips grid */
+.field{margin:12px 0}
+.field-label{font-size:12.5px;color:var(--muted);display:block;margin-bottom:6px}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chipbtn{font-size:13px;padding:8px 14px;border-radius:11px;background:#0a1120}
+.chipbtn.active{background:rgba(77,226,177,.16);border-color:rgba(77,226,177,.55);color:#d9fff4;font-weight:700}
+.price-box{display:flex;gap:10px;justify-content:space-between;align-items:center;
+  border:1px dashed var(--line);border-radius:14px;padding:12px 14px;margin:14px 0;background:rgba(255,255,255,.02)}
+.price-box small{display:block;color:var(--muted);font-size:11.5px}
+.price-box strong{font-size:16px}
+
+/* config / payment blocks */
+.kv{display:grid;gap:8px;grid-template-columns:1fr}
+.kv .item{display:flex;justify-content:space-between;gap:10px;align-items:center;
+  background:#0a1120;border:1px solid var(--line);border-radius:12px;padding:9px 12px;font-size:13.5px}
+.kv .item b{font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:plaintext}
+.config{background:#081020;border:1px solid var(--line);border-radius:12px;padding:10px;
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;direction:ltr;text-align:left;
+  word-break:break-all;color:#bfe9db;max-height:150px;overflow:auto}
+.bar{height:8px;border-radius:999px;background:#101c2f;border:1px solid var(--line);overflow:hidden;margin:8px 0 4px}
+.bar > i{display:block;height:100%;background:linear-gradient(90deg,#4de2b1,#6aa9ff)}
+.order{border:1px solid var(--line);border-radius:14px;padding:12px;background:rgba(255,255,255,.02)}
+.order .head{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
+.badge{font-size:11px;border-radius:999px;padding:2px 9px;border:1px solid var(--line);color:var(--muted)}
+.badge.wait{color:var(--warn);border-color:rgba(255,207,106,.4);background:rgba(255,207,106,.1)}
+.badge.done{color:var(--ok);border-color:rgba(77,226,177,.4);background:rgba(77,226,177,.1)}
+.code-input{letter-spacing:.32em;direction:ltr;text-align:center;font-variant-numeric:tabular-nums;
+  font-size:16px;font-weight:700}
+
+/* chat */
+.thread{display:flex;flex-direction:column;gap:8px;max-height:44vh;overflow:auto;margin:10px 0}
+.msg{padding:9px 12px;border-radius:13px;font-size:13.5px;max-width:92%;white-space:pre-wrap}
+.msg.user{align-self:flex-start;background:rgba(106,169,255,.14);border:1px solid rgba(106,169,255,.3)}
+.msg.bot{align-self:flex-end;background:rgba(77,226,177,.1);border:1px solid rgba(77,226,177,.28)}
+.msg .meta{display:block;font-size:10.5px;color:var(--muted);margin-top:4px}
+
+/* toast */
+.toast{position:fixed;inset-inline:0;bottom:18px;margin:auto;width:max-content;max-width:90vw;
+  background:#0e1b2e;border:1px solid rgba(77,226,177,.45);color:#d9fff4;padding:9px 16px;
+  border-radius:12px;font-size:13px;opacity:0;transform:translateY(12px);transition:.22s;pointer-events:none;z-index:60}
+.toast.show{opacity:1;transform:translateY(0)}
+
+.foot{border-top:1px solid var(--line);padding:14px;text-align:center;color:var(--muted);font-size:12.5px}
+
+@media (max-width:520px){
+  .main-tabs{bottom:0;top:auto;position:fixed;inset-inline:0;border-top:1px solid var(--line);
+    background:rgba(7,11,20,.96);border-radius:0;padding:8px 6px;gap:4px;margin:0}
+  .main-tabs .tab{font-size:11.5px;padding:6px 9px}
+  main{padding-bottom:90px}
+  .kv .item{font-size:12.5px}
+}
+
+/* ---- owner console: per-order code issuance ---- */
+#orders .item{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+button.small{padding:6px 10px;font-size:12px;background:rgba(77,226,177,.14);color:var(--ink)}
+code.code-out{font-variant-numeric:tabular-nums;direction:ltr;letter-spacing:.14em;
+  font-size:13.5px;color:var(--ok);background:rgba(77,226,177,.08);border:1px solid rgba(77,226,177,.3);
+  border-radius:8px;padding:4px 8px}
+code.code-out:empty{display:none}
+
+/* ---- plain-language helpers for first-time users ---- */
+button.big{padding:14px 18px;font-size:15px;font-weight:700}
+ol.steps{margin:12px 0;padding-inline-start:20px;color:var(--muted);line-height:2}
+.guide{margin-top:12px;padding:12px 14px;border:1px dashed var(--line);border-radius:12px;
+  background:rgba(106,169,255,.06);font-size:13px;line-height:1.9}
+.guide b{display:block;margin-bottom:4px}
+.item.portal{border-color:rgba(77,226,177,.45);background:rgba(77,226,177,.07)}
+.item.portal a{font-weight:700;color:var(--ok)}
+
+/* ---- delivered order: the config must never look like an unexplained blob ---- */
+.order.done{border-color:rgba(77,226,177,.45);background:linear-gradient(180deg,rgba(77,226,177,.07),transparent)}
+.done-banner{background:rgba(77,226,177,.14);border:1px solid rgba(77,226,177,.4);color:#bff7e6;
+  border-radius:10px;padding:9px 12px;font-weight:700;font-size:13.5px;margin-bottom:10px}
+.config-label{display:block;color:var(--muted);margin-bottom:6px;font-size:12.5px}
+.config-uri{display:block;direction:ltr;text-align:left;word-break:break-all;white-space:pre-wrap;
+  font-size:12.5px;line-height:1.7;max-height:120px;overflow:auto;color:#cfe6ff}
+.code-help{color:var(--muted);font-size:12.5px;margin:2px 0 8px;line-height:1.9}
+button.big-secondary{padding:14px 18px;font-size:14px;font-weight:700;background:rgba(106,169,255,.14)}
+
 </style>
 </head>
 <body>
-<main>
-  <header>
-    <div class="logo">آ</div>
-    <div><h1>آزادراه</h1>
-      <div class="sub">اشتراک پرسرعت · کد یک‌بارمصرف · تحویل خودکار کانفیگ</div></div>
-  </header>
-
-  <div class="card" id="online-card">
-    <h2>ورود به فروشگاه</h2>
-    <a id="enter" class="go wait" href="https://5574e5a97ce9ec.app.lhr.life" rel="noopener">
-      در حال پیدا کردن سریع‌ترین آدرس زنده…
-    </a>
-    <div class="state" id="state">
-      <span class="dot" id="dot"></span><span id="say">بررسی آدرس‌ها…</span>
-      <button id="again" class="alt" type="button">بررسی مجدد</button>
+<header class="top">
+  <div class="brand">
+    <span class="logo">آ</span>
+    <div>
+      <strong>آزادراه</strong>
+      <small>دسترسی آزاد به اینترنت</small>
     </div>
-    <p class="muted" style="font-size:13px;margin:10px 0 0">
-      اگر «Error 1033» دیدی یعنی آن آدرس همان لحظه عوض شده — همین دکمه همیشه
-      یکی از آدرس‌های سالم را باز می‌کند.
-    </p>
   </div>
-  
-
-  <div class="card">
-    <h2>تعرفه‌ها (تومان)</h2>
-    <table>
-      <thead><tr><th>حجم</th><th>مدت</th><th class="num">قیمت</th><th class="num">هر گیگ</th></tr></thead>
-      <tbody>
-<tr><td>2 گیگ</td><td>1 روز</td><td class="num">500٬000</td><td class="num muted">250٬000</td></tr>
-<tr><td>2 گیگ</td><td>7 روز</td><td class="num">990٬000</td><td class="num muted">495٬000</td></tr>
-<tr><td>2 گیگ</td><td>15 روز</td><td class="num">1٬290٬000</td><td class="num muted">645٬000</td></tr>
-<tr><td>2 گیگ</td><td>30 روز</td><td class="num">1٬640٬000</td><td class="num muted">820٬000</td></tr>
-<tr><td>5 گیگ</td><td>1 روز</td><td class="num">830٬000</td><td class="num muted">166٬000</td></tr>
-<tr><td>5 گیگ</td><td>7 روز</td><td class="num">1٬640٬000</td><td class="num muted">328٬000</td></tr>
-<tr><td>5 گیگ</td><td>15 روز</td><td class="num">2٬140٬000</td><td class="num muted">428٬000</td></tr>
-<tr><td>5 گیگ</td><td>30 روز</td><td class="num">2٬720٬000</td><td class="num muted">544٬000</td></tr>
-<tr><td>10 گیگ</td><td>1 روز</td><td class="num">1٬210٬000</td><td class="num muted">121٬000</td></tr>
-<tr><td>10 گیگ</td><td>7 روز</td><td class="num">2٬390٬000</td><td class="num muted">239٬000</td></tr>
-<tr><td>10 گیگ</td><td>15 روز</td><td class="num">3٬130٬000</td><td class="num muted">313٬000</td></tr>
-<tr><td>10 گیگ</td><td>30 روز</td><td class="num">3٬980٬000</td><td class="num muted">398٬000</td></tr>
-<tr><td>20 گیگ</td><td>1 روز</td><td class="num">1٬770٬000</td><td class="num muted">88٬500</td></tr>
-<tr><td>20 گیگ</td><td>7 روز</td><td class="num">3٬510٬000</td><td class="num muted">175٬500</td></tr>
-<tr><td>20 گیگ</td><td>15 روز</td><td class="num">4٬580٬000</td><td class="num muted">229٬000</td></tr>
-<tr><td>20 گیگ</td><td>30 روز</td><td class="num">5٬830٬000</td><td class="num muted">291٬500</td></tr>
-<tr><td>30 گیگ</td><td>1 روز</td><td class="num">2٬220٬000</td><td class="num muted">74٬000</td></tr>
-<tr><td>30 گیگ</td><td>7 روز</td><td class="num">4٬380٬000</td><td class="num muted">146٬000</td></tr>
-<tr><td>30 گیگ</td><td>15 روز</td><td class="num">5٬720٬000</td><td class="num muted">190٬666</td></tr>
-<tr><td>30 گیگ</td><td>30 روز</td><td class="num">7٬290٬000</td><td class="num muted">243٬000</td></tr>
-<tr><td>50 گیگ</td><td>1 روز</td><td class="num">2٬940٬000</td><td class="num muted">58٬800</td></tr>
-<tr><td>50 گیگ</td><td>7 روز</td><td class="num">5٬800٬000</td><td class="num muted">116٬000</td></tr>
-<tr><td>50 گیگ</td><td>15 روز</td><td class="num">7٬580٬000</td><td class="num muted">151٬600</td></tr>
-<tr><td>50 گیگ</td><td>30 روز</td><td class="num">9٬660٬000</td><td class="num muted">193٬200</td></tr>
-<tr><td>100 گیگ</td><td>1 روز</td><td class="num">4٬300٬000</td><td class="num muted">43٬000</td></tr>
-<tr><td>100 گیگ</td><td>7 روز</td><td class="num">8٬500٬000</td><td class="num muted">85٬000</td></tr>
-<tr><td>100 گیگ</td><td>15 روز</td><td class="num">11٬090٬000</td><td class="num muted">110٬900</td></tr>
-<tr><td>100 گیگ</td><td>30 روز</td><td class="num">14٬140٬000</td><td class="num muted">141٬400</td></tr>
-      </tbody>
-    </table>
-    <p class="muted" style="font-size:12.5px;margin:8px 0 0">۲۸ ترکیب ۲ تا ۱۰۰ گیگ و ۱ تا ۳۰ روز.</p>
+  <div class="top-right">
+    <span id="status-chip" class="chip">در حال بررسی…</span>
+    <button id="logout-btn" class="ghost hidden" type="button">خروج</button>
   </div>
+</header>
 
-  <div class="card">
-    <h2>چطور بخرم؟</h2>
-    <ol>
-      <li>وارد فروشگاه شو و ثبت‌نام کن — بدون ایمیل و بدون شماره، یک حساب برای هر دستگاه.</li>
-      <li>حجم و مدت را انتخاب کن و مبلغ را به این کارت واریز کن:
-        <div class="card-num">6037991928521081</div></li>
-      <li>رسید و شمارهٔ سفارش را در ایتا <b>@Tp11zz</b> بفرست و کد ۱۱ رقمی بگیر.</li>
-      <li>کد را در کارت سفارش بزن؛ کانفیگ همان لحظه تحویل داده می‌شود — کپی کن و در v2rayNG وارد کن.</li>
-    </ol>
-  </div>
+<main>
+  <!-- ============ auth ============ -->
+  <section id="view-auth" class="card auth">
+    <h1 id="auth-title">ورود / ساخت حساب</h1>
+    <p class="muted" id="device-hint">در حال شناسایی این مرورگر…</p>
+    <div class="tabs">
+      <button class="tab active" data-authtab="login" type="button">ورود</button>
+      <button class="tab" data-authtab="register" type="button">حساب جدید</button>
+    </div>
+    <form id="login-form" class="stack">
+      <label>نام کاربری<input id="login-username" autocomplete="username" required></label>
+      <label>رمز<input id="login-password" type="password" autocomplete="current-password" required></label>
+      <button class="primary" type="submit">ورود</button>
+    </form>
+    <form id="register-form" class="stack hidden">
+      <label>نام کاربری<input id="reg-username" autocomplete="username" required minlength="3" maxlength="24"
+        placeholder="مثلاً ali_77 یا علی"></label>
+      <label>رمز (حداقل ۸ کاراکتر)<input id="reg-password" type="password" autocomplete="new-password"
+        required minlength="8"></label>
+      <p class="hint">بدون ایمیل و بدون شماره. هر نفر فقط یک حساب می‌تواند بسازد و همین مرورگر به آن حساب گره می‌خورد.</p>
+      <button class="primary" type="submit">ساخت حساب</button>
+    </form>
+    <p id="auth-error" class="error hidden"></p>
+  </section>
 
-  <div class="card">
-    <h2>آدرس‌های زنده (ذخیرهٔ این صفحه کافی است)</h2>
-    <ul>
-<li><a href="https://5574e5a97ce9ec.app.lhr.life" rel="noopener" dir="ltr">https://5574e5a97ce9ec.app.lhr.life</a></li>
-<li><a href="https://fknwz-34-127-70-208.run.pinggy-free.link" rel="noopener" dir="ltr">https://fknwz-34-127-70-208.run.pinggy-free.link</a></li>
-    </ul>
-    <p class="muted" style="font-size:12.5px;margin:8px 0 0">آخرین به‌روزرسانی این صفحه: 2026-12-28 13:14 (UTC)</p>
-  </div>
+  <!-- ============ app ============ -->
+  <nav id="tabs" class="tabs main-tabs hidden">
+    <button class="tab active" data-view="test" type="button">تست رایگان</button>
+    <button class="tab" data-view="shop" type="button">خرید</button>
+    <button class="tab" data-view="orders" type="button">سفارش‌ها</button>
+    <button class="tab" data-view="ai" type="button">هوش مصنوعی</button>
+    <button class="tab" data-view="access" type="button">راه دسترسی</button>
+  </nav>
 
-  <div class="card limits">
-    <b>صادقانه:</b> هیچ سرویس رایگانی «همیشه بدون خطا» را تضمین نمی‌کند. این صفحه آدرس‌های
-    سالمِ همان لحظه را نشان می‌دهد و خودکار به‌روز می‌شود؛ ولی اگر همهٔ آدرس‌ها خواب بودند،
-    کد و پشتیبانی از راه ایتا در دسترس است. تحویل کانفیگ فقط بعد از تست واقعی اتصال انجام می‌شود.
-  </div>
+  <section id="view-test" class="view hidden">
+    <div class="card">
+      <h2>کانفیگ تست</h2>
+      <p class="muted">هر حساب یک‌بار می‌تواند کانفیگ تست <b id="test-quota-label">۵۰</b> مگابایتی بگیرد؛
+        همین حجم برای سنجش کیفیت کافی است.</p>
+      <div id="test-body"></div>
+    </div>
+  </section>
 
-  <footer>آزادراه · پیکربندی خودکار · 2026-12-28 13:14</footer>
+  <section id="view-shop" class="view hidden">
+    <div class="card">
+      <h2>خرید اشتراک</h2>
+      <p class="muted">حجم و مدت را انتخاب کنید؛ قیمت پایه: <b>۲ گیگ / ۱ روزه = ۵۰۰٬۰۰۰ تومان</b> و بقیه پلن‌ها بر همین اساس.</p>
+      <div class="field"><span class="field-label">حجم</span><div id="volume-chips" class="chips"></div></div>
+      <div class="field"><span class="field-label">مدت</span><div id="duration-chips" class="chips"></div></div>
+      <div class="price-box">
+        <div><small>پلن انتخابی</small><strong id="plan-name">—</strong></div>
+        <div><small>مبلغ</small><strong id="plan-price">—</strong></div>
+      </div>
+      <button id="create-order" class="primary" type="button">ثبت سفارش و دریافت اطلاعات پرداخت</button>
+      <p id="shop-error" class="error hidden"></p>
+    </div>
+    <div id="payment-card" class="card hidden"></div>
+  </section>
+
+  <section id="view-orders" class="view hidden">
+    <div class="card">
+      <h2>سفارش‌های من</h2>
+      <div id="orders-body" class="stack"></div>
+    </div>
+  </section>
+
+  <section id="view-ai" class="view hidden">
+    <div class="card">
+      <h2>دستیار هوش مصنوعی</h2>
+      <p class="muted">چند مدل هوش مصنوعی به‌صورت خودکار و با زنجیرهٔ جایگزین پاسخ می‌دهند.
+        <span id="ai-budget" class="chip small"></span></p>
+      <label class="inline">مدل
+        <select id="ai-provider"></select>
+      </label>
+      <div id="ai-thread" class="thread"></div>
+      <form id="ai-form" class="row">
+        <input id="ai-input" placeholder="سؤالت را بنویس…" autocomplete="off" required>
+        <button class="primary" type="submit">بفرست</button>
+      </form>
+      <p id="ai-error" class="error hidden"></p>
+    </div>
+  </section>
+
+  <section id="view-access" class="view hidden">
+    <div class="card">
+      <h2>راه‌های دسترسی</h2>
+      <p class="muted">اگر این آدرس باز نشد، از یکی از آدرس‌های زیر استفاده کنید. آدرس‌های جدید در ایتا اعلام می‌شود.</p>
+      <div id="mirrors-body" class="stack"></div>
+      <div class="notice" id="limits-note"></div>
+    </div>
+  </section>
 </main>
+
+<footer class="foot">
+  <div>آزادراه · تحویل خودکار کانفیگ · <a id="foot-eitaa" href="#" rel="noopener">ارتباط در ایتا</a></div>
+  <div class="tiny">هیچ‌گاه رمز خود را برای کسی نفرستید. کد ۱۱ رقمی فقط در همین سایت وارد می‌شود.</div>
+</footer>
+
+<div id="toast" class="toast"></div>
+
 <script>
+/* ---- آزادراه: permanent-host bootstrap ---------------------------------- */
+window.__AZD_EITAA__ = "Tp11zz";
 (function () {
-  var candidates = ["https://5574e5a97ce9ec.app.lhr.life", "https://fknwz-34-127-70-208.run.pinggy-free.link"];
-  var enter = document.getElementById('enter');
-  var dot = document.getElementById('dot');
-  var say = document.getElementById('say');
+  var CANDIDATES = ["https://soonest-boston-twenty-definitions.trycloudflare.com", "https://0edd1e399c3307.app.lhr.life", "https://gtdpo-136-69-240-67.free.pinggy.net"];
+  var BASE_KEY = 'azd.api.base', TOK_KEY = 'azd.token';
+  var base = null, discovering = null;
+
+  function store(k, v) { try { if (v) localStorage.setItem(k, v); } catch (e) {} }
+  function read(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
 
   function probe(url, ms) {
     var ctrl = ('AbortController' in window) ? new AbortController() : null;
     var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, ms);
     return fetch(url + '/api/health?cb=' + Date.now(), {
-      mode: 'no-cors', cache: 'no-store',
-      signal: ctrl ? ctrl.signal : undefined
-    }).then(function () { clearTimeout(timer); return url; })
+      mode: 'cors', cache: 'no-store', signal: ctrl ? ctrl.signal : undefined
+    }).then(function (r) { clearTimeout(timer); return r.ok ? url : null; })
       .catch(function () { clearTimeout(timer); return null; });
   }
 
-  function check() {
-    if (!candidates.length) {
-      enter.className = 'go wait';
-      enter.textContent = 'آدرس زنده‌ای پیدا نشد — چند دقیقه بعد دوباره امتحان کن';
-      say.textContent = 'به ایتا پیام بده تا آدرس تازه بگیر';
-      return;
-    }
-    enter.className = 'go wait';
-    enter.textContent = 'در حال آزمودن ' + candidates.length + ' آدرس…';
-    say.textContent = 'هر آدرس حداکثر ۵ ثانیه آزموده می‌شود';
-    var done = false;
-    candidates.forEach(function (url) {
-      probe(url, 5000).then(function (ok) {
-        if (done || !ok) return;
-        done = true;
-        enter.className = 'go';
-        enter.href = ok;
-        enter.textContent = 'ورود به فروشگاه';
-        dot.className = 'dot ok';
-        say.textContent = 'یک آدرس سالم پیدا شد';
+  function discover() {
+    if (discovering) return discovering;
+    var saved = read(BASE_KEY);
+    var list = saved ? [saved].concat(CANDIDATES.filter(function (u) { return u !== saved; }))
+                     : CANDIDATES.slice();
+    discovering = new Promise(function (resolve) {
+      if (!list.length) return resolve(null);
+      var done = false;
+      list.forEach(function (url) {
+        probe(url, 6000).then(function (ok) {
+          if (done || !ok) return;
+          done = true; base = ok; store(BASE_KEY, ok); resolve(ok);
+        });
       });
+      setTimeout(function () { if (!done) resolve(null); }, 7000);
     });
-    setTimeout(function () {
-      if (done) return;
-      enter.className = 'go';
-      enter.href = candidates[0];
-      enter.textContent = 'تلاش برای ورود ( ممکن است آدرس تازه عوض شده باشد )';
-      dot.className = 'dot bad';
-      say.textContent = 'هیچ آدرسی جواب نداد؛ آدرس تازه در ایتا @Tp11zz';
-    }, 6500);
+    return discovering;
   }
 
-  var offline = false;
-  if (offline) {
-    document.getElementById('online-card').style.display = 'none';
-  } else {
-    document.getElementById('again').addEventListener('click', check);
-    check();
+  var nativeFetch = window.fetch.bind(window);
+  window.fetch = function (input, init) {
+    init = init || {};
+    var url = (typeof input === 'string') ? input : (input && input.url) || '';
+    var cross = url.indexOf('/api/') === 0 || url.indexOf('/static/') === 0;
+    var go = cross ? (base ? Promise.resolve(base) : discover()) : Promise.resolve(null);
+    return go.then(function (selected) {
+      var target = input;
+      if (cross) {
+        if (!selected) throw new Error('no-api');
+        target = selected + url;
+      }
+      var headers = new Headers(init.headers || {});
+      var token = read(TOK_KEY);
+      if (token && String(target).indexOf('/api/') > -1 && !headers.has('Authorization')) {
+        headers.set('Authorization', 'Bearer ' + token);
+      }
+      init.headers = headers;
+      if (cross) {
+        /* the backend is another origin: cookies would need credentials mode,
+           so the session travels as a bearer token instead */
+        init.credentials = 'omit';
+        init.mode = 'cors';
+      }
+      return nativeFetch(target, init).then(function (response) {
+        if (String(target).indexOf('/api/auth/') > -1) {
+          response.clone().json().then(function (data) {
+            if (data && data.token) store(TOK_KEY, data.token);
+            if (data && data.user && data.user.id === false) store(TOK_KEY, '');
+          }).catch(function () {});
+        }
+        return response;
+      });
+    });
+  };
+
+  if (navigator.serviceWorker) {
+    navigator.serviceWorker.register = function () { return Promise.resolve(null); };
   }
+
+  function fallback() {
+    var host = document.createElement('div');
+    host.setAttribute('dir', 'rtl');
+    host.style.cssText = 'position:fixed;inset:0;z-index:9999;display:flex;align-items:center;' +
+      'justify-content:center;background:#070b12;color:#e9eef7;font-family:Tahoma,sans-serif;padding:22px';
+    var items = CANDIDATES.map(function (u) {
+      return '<li style="margin:6px 0"><a href="' + u + '" style="color:#6aa9ff;word-break:break-all">' + u + '</a></li>';
+    }).join('');
+    host.innerHTML = '<div style="max-width:520px;background:#0f1520;border:1px solid #243044;' +
+      'border-radius:18px;padding:20px;line-height:2"><h2 style="margin:0 0 8px">آزادراه</h2>' +
+      '<p style="color:#93a4bd;font-size:14px;margin:0 0 12px">هیچ آدرس زنده‌ای در این لحظه جواب نداد. ' +
+      'سایت‌های موقت هر چند دقیقه آدرس عوض می‌کنند؛ یکی از آدرس‌های زیر را باز کن یا در ایتا پیام بده:</p>' +
+      '<ul style="padding-inline-start:18px;margin:0 0 12px">' + items + '</ul>' +
+      '<p style="font-size:13px;color:#93a4bd">پشتیبانی: ایتا @' + window.__AZD_EITAA__ + '</p>' +
+      '<button id="azd-retry" style="background:linear-gradient(180deg,#4de2b1,#2fbf95);border:0;' +
+      'border-radius:10px;padding:10px 16px;font-weight:700;color:#04231b;cursor:pointer">' +
+      'بررسی مجدد</button></div>';
+    document.body.appendChild(host);
+    var btn = host.querySelector('#azd-retry');
+    btn.onclick = function () { location.reload(); };
+  }
+
+  window.addEventListener('load', function () {
+    setTimeout(function () {
+      if (!base && !document.querySelector('.shell, #app, main')) fallback();
+      else if (!base) fallback();
+    }, 8200);
+  });
 })();
+</script>
+
+<script>
+"use strict";
+
+/* ------------------------------------------------------------------ state */
+const S = {
+  fp: "",
+  boot: null,
+  plans: null,
+  user: null,
+  plan: null,
+  volume: null,
+  duration: null,
+  thread: [],
+};
+
+const $ = (sel) => document.querySelector(sel);
+const el = (tag, cls, text) => {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (text !== undefined) node.textContent = text;
+  return node;
+};
+
+function toast(message) {
+  const box = $("#toast");
+  box.textContent = message;
+  box.classList.add("show");
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => box.classList.remove("show"), 2600);
+}
+
+async function copyText(text, label) {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch (err) {
+    const area = el("textarea");
+    area.value = text;
+    area.style.position = "fixed";
+    area.style.opacity = "0";
+    document.body.appendChild(area);
+    area.select();
+    document.execCommand("copy");
+    area.remove();
+  }
+  toast((label || "کپی شد") + " ✓");
+}
+
+/* -------------------------------------------------------------------- api */
+async function api(path, options = {}) {
+  const opts = { credentials: "include", headers: {}, ...options };
+  if (opts.body && typeof opts.body !== "string") {
+    opts.headers["content-type"] = "application/json";
+    opts.body = JSON.stringify(opts.body);
+  }
+  const res = await fetch(path, opts);
+  const type = res.headers.get("content-type") || "";
+  const data = type.includes("json") ? await res.json().catch(() => null) : await res.text();
+  if (!res.ok) {
+    let message = "خطای نامشخص";
+    const detail = data && data.detail !== undefined ? data.detail : data;
+    if (typeof detail === "string") message = detail;
+    else if (detail && typeof detail === "object" && detail.error) message = detail.error;
+    else if (Array.isArray(detail) && detail[0] && detail[0].msg) message = detail[0].msg;
+    const error = new Error(message);
+    error.status = res.status;
+    error.data = data;
+    throw error;
+  }
+  return data;
+}
+
+/* ---------------------------------------------------------- fingerprint */
+async function fingerprint() {
+  const parts = [
+    navigator.userAgent, navigator.language, navigator.languages && navigator.languages.join(","),
+    screen.width + "x" + screen.height, screen.colorDepth, window.devicePixelRatio,
+    Intl.DateTimeFormat().resolvedOptions().timeZone,
+    navigator.hardwareConcurrency || 0, navigator.maxTouchPoints || 0,
+  ];
+  try {
+    const canvas = document.createElement("canvas");
+    canvas.width = 200; canvas.height = 40;
+    const ctx = canvas.getContext("2d");
+    ctx.textBaseline = "top";
+    ctx.font = "14px Arial";
+    ctx.fillStyle = "#f60";
+    ctx.fillRect(0, 0, 200, 40);
+    ctx.fillStyle = "#069";
+    ctx.fillText("azadrah-فینگرپرینت", 2, 8);
+    parts.push(canvas.toDataURL().slice(-120));
+  } catch (err) { /* canvas blocked: the cookie still identifies the device */ }
+  const raw = parts.join("|");
+  if (window.crypto && crypto.subtle) {
+    const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(raw));
+    return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+  }
+  return String(raw.length) + raw.slice(0, 40);
+}
+
+const fmtToman = (value) => Number(value || 0).toLocaleString("en-US");
+const fmtBytes = (bytes) => {
+  const mb = Number(bytes || 0) / 1024 / 1024;
+  if (mb >= 1024) return (mb / 1024).toFixed(2) + " گیگابایت";
+  return mb.toFixed(1) + " مگابایت";
+};
+
+/* ------------------------------------------------------------------ views */
+function showAuth() {
+  $("#view-auth").classList.remove("hidden");
+  $("#tabs").classList.add("hidden");
+  document.querySelectorAll(".view").forEach((v) => v.classList.add("hidden"));
+  $("#logout-btn").classList.add("hidden");
+}
+
+function showApp() {
+  $("#view-auth").classList.add("hidden");
+  $("#tabs").classList.remove("hidden");
+  $("#logout-btn").classList.remove("hidden");
+  switchView("test");
+}
+
+function switchView(name) {
+  document.querySelectorAll("#tabs .tab").forEach((tab) =>
+    tab.classList.toggle("active", tab.dataset.view === name));
+  document.querySelectorAll(".view").forEach((view) =>
+    view.classList.toggle("hidden", view.id !== "view-" + name));
+  if (name === "test") renderTest();
+  if (name === "shop") renderShop();
+  if (name === "orders") renderOrders();
+  if (name === "ai") renderAi();
+  if (name === "access") renderAccess();
+}
+
+function setChip(text, cls) {
+  const chip = $("#status-chip");
+  chip.textContent = text;
+  chip.className = "chip " + (cls || "");
+}
+
+/* ------------------------------------------------------------------- boot */
+async function boot() {
+  S.fp = await fingerprint();
+  try {
+    S.boot = await api("/api/bootstrap");
+  } catch (err) {
+    setChip("سرویس در دسترس نیست", "warn");
+    toast("ارتباط با سرور برقرار نشد");
+    return;
+  }
+  renderBootState();
+  try {
+    const me = await api("/api/auth/me");
+    S.user = me.user;
+    showApp();
+    setChip(S.user.username, "ok");
+    return;
+  } catch (err) { /* not logged in */ }
+  try {
+    const device = await api("/api/auth/device?fingerprint=" + encodeURIComponent(S.fp));
+    $("#device-hint").textContent = device.hint;
+    if (device.has_account) {
+      document.querySelector('[data-authtab="register"]').disabled = true;
+      document.querySelector('[data-authtab="login"]').click();
+      $("#login-username").value = device.username || "";
+    } else {
+      document.querySelector('[data-authtab="register"]').click();
+    }
+  } catch (err) { /* offline: the forms still work */ }
+  showAuth();
+}
+
+function renderBootState() {
+  const boot = S.boot;
+  const count = boot.inventory.available;
+  if (count > 0) setChip(`${count} کانفیگ آماده`, "ok");
+  else setChip("موجودی در حال آماده‌سازی", "warn");
+  $("#test-quota-label").textContent = String(boot.test_quota_mb);
+  const eitaa = boot.payment.eitaa_url;
+  const link = $("#foot-eitaa");
+  link.href = eitaa;
+  link.textContent = "ایتا @" + boot.payment.eitaa_id;
+}
+
+/* -------------------------------------------------------------- test slot */
+async function renderTest() {
+  const body = $("#test-body");
+  body.textContent = "در حال بارگذاری…";
+  try {
+    const data = await api("/api/test");
+    body.textContent = "";
+    if (!data.claimed) {
+      const note = el("p", "muted",
+        data.available_now ? "همین حالا می‌توانید کانفیگ تست را بگیرید."
+                           : "الان کانفیگ تأییدشدهٔ آزاد نداریم؛ موتور اعتبارسنجی هر ۶۰ ثانیه موجودی را تازه می‌کند.");
+      const button = el("button", "primary big", "دریافت کانفیگ رایگان ۵۰ مگابایتی");
+      button.disabled = !data.available_now;
+      button.onclick = claimTest;
+      body.append(steps(), note, button);
+      return;
+    }
+    const percent = Math.min(100, data.quota_bytes ? (data.used_bytes / data.quota_bytes) * 100 : 0);
+    const kv = el("div", "kv");
+    kv.append(
+      item("حجم کل", fmtBytes(data.quota_bytes)),
+      item("مصرف‌شده", fmtBytes(data.used_bytes)),
+      item("باقی‌مانده", fmtBytes(data.remaining_bytes)),
+      item("اعتبار", data.expires_at ? new Date(data.expires_at).toLocaleString("fa-IR") : "—"),
+    );
+    const bar = el("div", "bar");
+    const fill = el("i");
+    fill.style.width = percent.toFixed(1) + "%";
+    bar.append(fill);
+    const config = el("div", "config", data.config_uri || "—");
+    const actions = el("div", "row");
+    const copy = el("button", "primary big", "کپی کانفیگ");
+    copy.onclick = () => copyText(data.config_uri, "کانفیگ کپی شد — حالا در برنامه پیست کنید");
+    const save = el("button", "", "دانلود فایل کانفیگ");
+    save.onclick = () => downloadConfig(data.config_uri);
+    actions.append(copy, save);
+    const note = el("p", "hint", data.note);
+    body.append(kv, bar, config, actions, useGuide(), note);
+    if (!data.measured) body.append(reportForm());
+  } catch (err) {
+    body.textContent = err.message;
+  }
+}
+
+function item(label, value) {
+  const box = el("div", "item");
+  box.append(el("span", "", label), el("b", "", value));
+  return box;
+}
+
+function reportForm() {
+  const wrap = el("div", "row");
+  const input = el("input");
+  input.placeholder = "مصرف واقعی‌ات را به مگابایت بنویس";
+  input.type = "number";
+  input.min = "0";
+  const button = el("button", "", "ثبت مصرف");
+  button.onclick = async () => {
+    const mb = Number(input.value || 0);
+    if (!(mb > 0)) return toast("عدد مگابایت را وارد کنید");
+    try {
+      const res = await api("/api/test/report", { method: "POST", body: { megabytes: mb } });
+      toast("ثبت شد؛ باقی‌مانده: " + fmtBytes(res.remaining_bytes));
+      renderTest();
+    } catch (err) { toast(err.message); }
+  };
+  wrap.append(input, button);
+  return wrap;
+}
+
+/* ---------------------------------------------------------- plain-language */
+function steps() {
+  const box = el("ol", "steps");
+  ["دکمهٔ پایین را بزنید؛ کانفیگ همین‌جا نمایش داده می‌شود.",
+   "کانفیگ را کپی کنید (یا فایلش را دانلود کنید).",
+   "برنامهٔ v2rayNG (اندروید) یا Hiddify / Streisand (آیفون) یا v2rayN (ویندوز) را باز کنید، «Import from clipboard» را بزنید و وصل شوید."]
+    .forEach((text) => box.append(el("li", "", text)));
+  return box;
+}
+
+function useGuide() {
+  const box = el("div", "guide");
+  box.append(el("b", "", "چطور وصل شوم؟"),
+             el("p", "", "۱) دکمهٔ «کپی کانفیگ» را بزنید. ۲) برنامهٔ v2rayNG را باز کنید و «Import from clipboard» را بزنید. ۳) دکمهٔ اتصال را روشن کنید."),
+             el("p", "", "اگر «کپی» کار نکرد، «دانلود فایل کانفیگ» را بزنید و در برنامه با گزینهٔ Import from file همان فایل را بدهید."));
+  return box;
+}
+
+function downloadConfig(uri) {
+  if (!uri) return toast("کانفیگی برای دانلود نیست");
+  const blob = new Blob([uri + "\n"], { type: "text/plain" });
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = "azadrah-config.txt";
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(link.href), 4000);
+  toast("فایل ذخیره شد؛ در برنامه Import from file کنید");
+}
+
+async function claimTest() {
+  try {
+    const res = await api("/api/test/claim", { method: "POST" });
+    toast("کانفیگ تست شما آماده شد");
+    if (res.config_uri) copyText(res.config_uri, "کانفیگ کپی شد");
+    renderTest();
+  } catch (err) { toast(err.message); }
+}
+
+/* ------------------------------------------------------------------- shop */
+async function renderShop() {
+  if (!S.plans) S.plans = await api("/api/plans");
+  const volumes = S.plans.volumes_gb;
+  const durations = S.plans.durations_days;
+  if (!S.volume) S.volume = volumes[0];
+  if (!S.duration) S.duration = durations[0];
+
+  const volumeBox = $("#volume-chips");
+  volumeBox.textContent = "";
+  volumes.forEach((gb) => {
+    const chip = el("button", "chipbtn" + (gb === S.volume ? " active" : ""), gb + " گیگ");
+    chip.onclick = () => { S.volume = gb; renderShop(); };
+    volumeBox.append(chip);
+  });
+
+  const durationBox = $("#duration-chips");
+  durationBox.textContent = "";
+  durations.forEach((days) => {
+    const chip = el("button", "chipbtn" + (days === S.duration ? " active" : ""), days + " روزه");
+    chip.onclick = () => { S.duration = days; renderShop(); };
+    durationBox.append(chip);
+  });
+
+  S.plan = S.plans.plans.find((p) => p.gb === S.volume && p.days === S.duration) || null;
+  $("#plan-name").textContent = S.plan ? `${S.plan.gb} گیگابایت / ${S.plan.days} روز` : "—";
+  $("#plan-price").textContent = S.plan ? fmtToman(S.plan.price_toman) + " تومان" : "—";
+}
+
+async function createOrder() {
+  if (!S.plan) return;
+  const button = $("#create-order");
+  button.disabled = true;
+  try {
+    const res = await api("/api/orders", { method: "POST", body: { plan_code: S.plan.plan_code } });
+    renderPayment(res);
+    toast("سفارش ثبت شد؛ مبلغ را واریز کنید");
+  } catch (err) {
+    toast(err.message);
+  } finally {
+    button.disabled = false;
+  }
+}
+
+function renderPayment(res) {
+  const card = $("#payment-card");
+  card.textContent = "";
+  card.classList.remove("hidden");
+  const pay = res.payment;
+  card.append(el("h2", "", "اطلاعات پرداخت"));
+  const kv = el("div", "kv");
+  const cardRow = el("div", "item");
+  cardRow.append(el("span", "", "شماره کارت"));
+  const cardValue = el("b", "", pay.card_number);
+  cardRow.append(cardValue);
+  const copyBtn = el("button", "copy", "کپی شماره کارت");
+  copyBtn.onclick = () => copyText(pay.card_number, "شماره کارت کپی شد");
+  cardRow.append(copyBtn);
+  kv.append(cardRow, item("مبلغ", fmtToman(pay.amount_toman) + " تومان"),
+            item("شماره سفارش", res.order.reference));
+  const eitaa = el("a", "", "@" + pay.eitaa_id);
+  eitaa.href = pay.eitaa_url;
+  eitaa.target = "_blank";
+  eitaa.rel = "noopener";
+  const eitaaRow = el("div", "item");
+  eitaaRow.append(el("span", "", "ارسال فیش در ایتا"), eitaa);
+  kv.append(eitaaRow);
+  card.append(kv, el("p", "hint", pay.instruction));
+  const go = el("button", "primary", "کد دریافتی را وارد می‌کنم");
+  go.onclick = () => switchView("orders");
+  card.append(go);
+}
+
+/* ----------------------------------------------------------------- orders */
+async function renderOrders() {
+  const body = $("#orders-body");
+  body.textContent = "در حال بارگذاری…";
+  try {
+    const orders = await api("/api/orders");
+    body.textContent = "";
+    if (!orders.length) {
+      body.append(el("p", "muted", "هنوز سفارشی ثبت نکرده‌اید."));
+      return;
+    }
+    orders.forEach((order) => body.append(orderCard(order)));
+  } catch (err) {
+    body.textContent = err.message;
+  }
+}
+
+function orderCard(order) {
+  const box = el("div", "order" + (order.status === "delivered" ? " done" : ""));
+  const head = el("div", "head");
+  head.append(el("strong", "", `${order.gb} گیگ / ${order.days} روز`),
+              el("span", "", fmtToman(order.price_toman) + " تومان"),
+              el("span", "badge " + (order.status === "delivered" ? "done" : "wait"),
+                 order.status === "delivered" ? "تحویل شده" : "منتظر کد"));
+  box.append(head);
+  box.append(el("div", "tiny", "شماره سفارش: " + order.reference));
+  if (order.status === "delivered") {
+    box.append(el("div", "done-banner", "✅ کانفیگ شما آماده است — همین حالا قابل استفاده"));
+    const config = el("div", "config");
+    config.append(el("small", "config-label", "کانفیگ (این رشته را کامل کپی کنید)"));
+    const raw = el("code", "config-uri", order.config_uri || "—");
+    raw.dir = "ltr";
+    config.append(raw);
+    const row = el("div", "row");
+    const copy = el("button", "primary big", "کپی کانفیگ");
+    copy.onclick = () => copyText(order.config_uri, "کانفیگ کپی شد — در برنامه پیست کنید");
+    const save = el("button", "big-secondary", "دانلود فایل کانفیگ");
+    save.onclick = () => downloadConfig(order.config_uri);
+    row.append(copy, save);
+    box.append(config, row, useGuide());
+    if (order.usage && order.usage.limit_bytes) {
+      const percent = Math.min(100, (order.usage.used_bytes / order.usage.limit_bytes) * 100);
+      const bar = el("div", "bar");
+      const fill = el("i");
+      fill.style.width = percent.toFixed(1) + "%";
+      bar.append(fill);
+      box.append(bar, el("div", "tiny",
+        `مصرف: ${fmtBytes(order.usage.used_bytes)} از ${fmtBytes(order.usage.limit_bytes)}`));
+    } else {
+      box.append(el("div", "tiny", "حجم این کانفیگ روی پنل بالادست سنجیده نمی‌شود."));
+    }
+    return box;
+  }
+  box.append(el("div", "code-help",
+    "کد ۱۱ رقمی را از ایتا (یا فایل متنی کدها) بگیر و همین‌جا وارد کن. بعد از تأیید کد، کانفیگ در همین کارت با دکمهٔ کپی نمایش داده می‌شود."));
+  const input = el("input", "code-input");
+  input.placeholder = "کد ۱۱ رقمی را اینجا بزن";
+  input.maxLength = 15;
+  input.inputMode = "numeric";
+  input.autocomplete = "off";
+  const button = el("button", "primary", "تأیید کد و دریافت کانفیگ");
+  button.onclick = async () => {
+    button.disabled = true;
+    try {
+      const res = await api(`/api/orders/${order.reference}/redeem`,
+        { method: "POST", body: { code: input.value } });
+      toast("✅ کد پذیرفته شد؛ کانفیگ تحویل داده شد");
+      copyText(res.config_uri, "کانفیگ کپی شد — در برنامه پیست کنید");
+      await renderOrders();
+      const fresh = document.querySelector(".order.done");
+      if (fresh) fresh.scrollIntoView({ behavior: "smooth", block: "center" });
+    } catch (err) {
+      toast(err.message);
+      button.disabled = false;
+    }
+  };
+  box.append(input, button);
+  return box;
+}
+
+/* --------------------------------------------------------------------- ai */
+async function renderAi() {
+  const select = $("#ai-provider");
+  if (!select.dataset.loaded) {
+    try {
+      const data = await api("/api/ai/catalog");
+      select.textContent = "";
+      const auto = el("option", "", `خودکار (${data.configured_count} سرویس آماده)`);
+      auto.value = "";
+      select.append(auto);
+      data.providers.filter((p) => p.configured).forEach((p) => {
+        const option = el("option", "", p.name + " — " + p.models[0]);
+        option.value = p.slug;
+        select.append(option);
+      });
+      select.dataset.loaded = "1";
+      if (!data.configured_count) {
+        $("#ai-thread").append(el("div", "msg bot",
+          "هنوز هیچ کلید هوش مصنوعی ثبت نشده است. مالک سایت باید از کنسول مالک، کلید یکی از ارائه‌دهنده‌ها را اضافه کند."));
+      }
+    } catch (err) { toast(err.message); }
+  }
+  const me = await api("/api/auth/me").catch(() => null);
+  if (me) $("#ai-budget").textContent = `سهمیهٔ امروز: ${me.user.ai_remaining} پیام`;
+}
+
+async function sendAi(event) {
+  event.preventDefault();
+  const input = $("#ai-input");
+  const text = input.value.trim();
+  if (!text) return;
+  const thread = $("#ai-thread");
+  const mine = el("div", "msg user", text);
+  thread.append(mine);
+  thread.scrollTop = thread.scrollHeight;
+  input.value = "";
+  try {
+    const res = await api("/api/ai/chat", { method: "POST",
+      body: { message: text, provider: $("#ai-provider").value } });
+    const answer = el("div", "msg bot", res.reply);
+    answer.append(el("span", "meta",
+      `${res.provider_name} · ${res.model} · ${res.latency_ms}ms` +
+      (res.fallback_used ? " · با جایگزین" : "")));
+    thread.append(answer);
+    thread.scrollTop = thread.scrollHeight;
+    $("#ai-budget").textContent = `سهمیهٔ امروز: ${res.ai_remaining} پیام`;
+  } catch (err) {
+    thread.append(el("div", "msg bot", "خطا: " + err.message));
+  }
+}
+
+/* ----------------------------------------------------------------- access */
+async function renderAccess() {
+  const body = $("#mirrors-body");
+  body.textContent = "در حال بارگذاری…";
+  try {
+    const data = await api("/api/mirrors");
+    body.textContent = "";
+    if (data.portal) {
+      const pinned = el("div", "item portal");
+      const link = el("a", "", "آدرس همیشگی: " + data.portal);
+      link.href = data.portal;
+      link.target = "_blank";
+      link.rel = "noopener";
+      pinned.append(link);
+      const copy = el("button", "copy", "کپی");
+      copy.onclick = () => copyText(data.portal, "آدرس همیشگی کپی شد");
+      pinned.append(copy);
+      body.append(pinned, el("p", "hint", "این آدرس همیشه ثابت است و فهرست آدرس‌های زندهٔ سایت را نشان می‌دهد."));
+    }
+    if (!data.mirrors.length) {
+      body.append(el("p", "muted", "آدرس جایگزینی ثبت نشده است. همین آدرس و کانال ایتا را نگه دارید."));
+    }
+    data.mirrors.forEach((url) => {
+      const row = el("div", "item");
+      const link = el("a", "", url);
+      link.href = url;
+      link.target = "_blank";
+      link.rel = "noopener";
+      row.append(link);
+      const copy = el("button", "copy", "کپی");
+      copy.onclick = () => copyText(url, "آدرس کپی شد");
+      row.append(copy);
+      body.append(row);
+    });
+    body.append(el("p", "hint",
+      "اگر پیام Error 1033 یا «تونل قطع شد» دیدی، یعنی آدرس همان لحظه عوض شده؛ " +
+      "از آدرس همیشگی بالا آدرس تازه را بردار. آدرس‌ها هر ۱۰ ثانیه چک می‌شوند و مرده‌ها فوراً حذف می‌شوند."));
+    const eitaa = el("a", "", "کانال ایتا: @" + S.boot.payment.eitaa_id);
+    eitaa.href = S.boot.payment.eitaa_url;
+    eitaa.target = "_blank";
+    eitaa.rel = "noopener";
+    body.append(eitaa);
+    $("#limits-note").textContent = data.limits;
+  } catch (err) {
+    body.textContent = err.message;
+  }
+}
+
+/* ------------------------------------------------------------------- auth */
+async function doLogin(event) {
+  event.preventDefault();
+  const error = $("#auth-error");
+  error.classList.add("hidden");
+  try {
+    await api("/api/auth/login", { method: "POST", body: {
+      username: $("#login-username").value.trim(),
+      password: $("#login-password").value,
+      fingerprint: S.fp,
+    } });
+    const me = await api("/api/auth/me");
+    S.user = me.user;
+    showApp();
+    setChip(S.user.username, "ok");
+    toast("خوش آمدید " + S.user.username);
+  } catch (err) {
+    error.textContent = err.message;
+    error.classList.remove("hidden");
+  }
+}
+
+async function doRegister(event) {
+  event.preventDefault();
+  const error = $("#auth-error");
+  error.classList.add("hidden");
+  try {
+    const res = await api("/api/auth/register", { method: "POST", body: {
+      username: $("#reg-username").value.trim(),
+      password: $("#reg-password").value,
+      fingerprint: S.fp,
+    } });
+    S.user = res.user;
+    showApp();
+    setChip(S.user.username, "ok");
+    toast("حساب ساخته شد — این تنها حساب شماست");
+  } catch (err) {
+    error.textContent = err.message;
+    error.classList.remove("hidden");
+  }
+}
+
+async function doLogout() {
+  await api("/api/auth/logout", { method: "POST" }).catch(() => null);
+  S.user = null;
+  location.reload();
+}
+
+/* ------------------------------------------------------------------- wire */
+document.querySelectorAll("[data-authtab]").forEach((tab) => {
+  tab.onclick = () => {
+    document.querySelectorAll("[data-authtab]").forEach((t) => t.classList.toggle("active", t === tab));
+    $("#login-form").classList.toggle("hidden", tab.dataset.authtab !== "login");
+    $("#register-form").classList.toggle("hidden", tab.dataset.authtab !== "register");
+  };
+});
+document.querySelectorAll("#tabs .tab").forEach((tab) => {
+  tab.onclick = () => switchView(tab.dataset.view);
+});
+$("#login-form").onsubmit = doLogin;
+$("#register-form").onsubmit = doRegister;
+$("#logout-btn").onclick = doLogout;
+$("#create-order").onclick = createOrder;
+$("#ai-form").onsubmit = sendAi;
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => null));
+}
+boot();
+
 </script>
 </body>
 </html>
