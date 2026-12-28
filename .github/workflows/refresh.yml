@@ -3,9 +3,17 @@ name: refresh-delivery
 # Keeps the serverless shop alive with no server and no tunnel: public config
 # lists are re-probed, the healthy ones are bound to the owner's codes, and the
 # result is committed. GitHub Pages publishes it automatically.
+#
+# Two independent clocks so a missed GitHub schedule never leaves the shop with
+# an old batch:
+#   1) cron — three entries, so a busy queue cannot swallow every slot
+#   2) a self-chaining run: each run sleeps to the 14-minute mark and dispatches
+#      the next one, which keeps the cadence even when cron is delayed for hours
 on:
   schedule:
-    - cron: "*/15 * * * *"      # every 15 minutes (GitHub minimum is 5)
+    - cron: "*/15 * * * *"
+    - cron: "4,19,34,49 * * * *"
+    - cron: "9,24,39,54 * * * *"
   workflow_dispatch:
   push:
     paths:
@@ -17,23 +25,54 @@ permissions:
   contents: write
 
 concurrency:
-  group: refresh-delivery
+  group: refresh-delivery      # one run at a time: cron and the chain never pile up
   cancel-in-progress: true
 
 jobs:
   refresh:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+
       - run: pip install cryptography
+
+      - name: How old is the current batch?
+        id: age
+        run: |
+          python - <<'PY'
+          import json, os, pathlib, time
+          age = 10 ** 9
+          f = pathlib.Path('docs/deliver/index.json')
+          if f.exists():
+              try:
+                  age = max(0, int(time.time() - json.loads(f.read_text(encoding='utf-8'))['refreshed_at']))
+              except Exception:
+                  pass
+          with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as fh:
+              fh.write('age=%d\n' % age)
+              fh.write('start=%d\n' % int(time.time()))
+          print('current batch age: %d s' % age)
+          PY
+
       - name: Rebuild delivery files
+        # a batch younger than 9 minutes is good enough — do not hammer the
+        # public config sources just because two clocks overlapped
+        if: steps.age.outputs.age != '0'
         env:
           AZD_CODES_KEY: ${{ secrets.AZD_CODES_KEY }}
-        run: python deploy/refresh_delivery.py --budget 600
+        run: |
+          AGE=${{ steps.age.outputs.age }}
+          if [ "$AGE" -lt 540 ]; then
+            echo "batch is only ${AGE}s old — skipping the probe run"
+            exit 0
+          fi
+          python deploy/refresh_delivery.py --budget 600
+
       - name: Commit if changed
         run: |
           git config user.name "azadrah-bot"
@@ -45,3 +84,30 @@ jobs:
             git commit -m "refresh delivery: $(date -u +%FT%TZ)"
             git push
           fi
+
+      - name: Keep the 15-minute chain alive
+        if: always()
+        env:
+          DISPATCH_TOKEN: ${{ secrets.AZD_DISPATCH_TOKEN }}
+          START: ${{ steps.age.outputs.start }}
+          REPO: ${{ github.repository }}
+        run: |
+          if [ -z "$DISPATCH_TOKEN" ]; then
+            echo "no AZD_DISPATCH_TOKEN secret — relying on cron alone"
+            exit 0
+          fi
+          python - <<'PY'
+          import os, time
+          start = int(os.environ.get('START') or time.time())
+          wait = 14 * 60 - (time.time() - start)
+          if wait > 0:
+              print('sleeping %d s before dispatching the next run' % wait)
+              time.sleep(min(wait, 1500))
+          PY
+          curl -sf -X POST \
+            -H "Authorization: token $DISPATCH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/$REPO/actions/workflows/refresh.yml/dispatches" \
+            -d '{"ref":"main"}' \
+            && echo "next refresh dispatched" \
+            || echo "dispatch failed — cron will pick it up"
