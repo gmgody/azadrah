@@ -38,15 +38,26 @@ def code_key(code: str) -> str:
 
 
 def read_codes() -> dict[str, list[str]]:
+    """Both code shapes are accepted: the 26-character letters+digits sheet and
+    the older 11-digit sheet (so a code already handed out keeps working)."""
     out: dict[str, list[str]] = {}
+
+    def add(path: pathlib.Path, valid) -> None:
+        plan = path.stem
+        found = [line.strip() for line in path.read_text(encoding="utf-8").splitlines()
+                 if line.strip() and not line.startswith("#") and valid(line.strip())]
+        if found:
+            bucket = out.setdefault(plan, [])
+            bucket.extend(code for code in found if code not in bucket)
+
+    for path in sorted((DATA / "codes_txt26").glob("*.txt")):
+        if path.name.startswith("همه"):
+            continue
+        add(path, lambda c: len(c) == 26 and c.isalnum())
     for path in sorted((DATA / "codes_txt").glob("*.txt")):
         if path.name.startswith("همه"):
             continue
-        plan = path.stem
-        codes = [line.strip() for line in path.read_text(encoding="utf-8").splitlines()
-                 if line.strip() and not line.startswith("#") and line.strip().isdigit()]
-        if codes:
-            out[plan] = codes
+        add(path, lambda c: c.isdigit() and len(c) == 11)
     return out
 
 
@@ -72,7 +83,7 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", default=str(ROOT / "docs" / "deliver"))
     parser.add_argument("--db", default=str(DATA / "azadrah.db"))
-    parser.add_argument("--per-plan", type=int, default=200)
+    parser.add_argument("--per-plan", type=int, default=400)
     args = parser.parse_args()
 
     codes = read_codes()
