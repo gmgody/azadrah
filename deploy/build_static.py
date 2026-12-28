@@ -232,6 +232,14 @@ border-radius:10px;padding:10px;cursor:pointer;font-size:13px}
 background:#0d1622;border:1px solid #1d2839;border-radius:12px;padding:9px 12px;margin:0 0 14px}
 #azd-shop .statusstrip .dot{width:9px;height:9px;border-radius:50%;background:#3a4a63;flex:0 0 auto}
 #azd-shop .statusstrip .dot.ok{background:#4de2b1;box-shadow:0 0 10px #4de2b1}
+#azd-shop .statusstrip .dot.warn{background:#f6c15b;box-shadow:0 0 10px #f6c15b}
+#azd-shop .statusstrip .dot.off{background:#ff8a8a;box-shadow:0 0 10px #ff8a8a}
+#azd-shop .statusstrip #sh-status-text{flex:1 1 auto}
+#azd-shop .statusstrip button{border:1px solid #243044;background:#16202f;color:#9fc4ff;
+border-radius:9px;padding:5px 9px;font-size:12px;cursor:pointer;flex:0 0 auto}
+#azd-shop .netbanner{display:none;background:rgba(246,193,91,.1);border:1px solid rgba(246,193,91,.45);
+color:#f6c15b;border-radius:12px;padding:9px 12px;margin:0 0 14px;font-size:12.5px}
+#azd-shop .netbanner.show{display:block}
 #azd-shop .badge{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;
 background:rgba(77,226,177,.12);color:#4de2b1;border:1px solid rgba(77,226,177,.35);margin-inline-start:6px}
 #azd-shop .cand{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:8px}
@@ -251,7 +259,9 @@ body.azd-shop-mode > header.top, body.azd-shop-mode > main, body.azd-shop-mode >
 
   <div class="statusstrip" id="sh-status">
     <span class="dot" id="sh-dot"></span><span id="sh-status-text">در حال خواندن وضعیت…</span>
+    <button id="sh-refresh" type="button">↻</button>
   </div>
+  <div class="netbanner" id="sh-net"></div>
 
   <div class="card">
     <h2>۱) پلن را انتخاب کن</h2>
@@ -339,19 +349,114 @@ SHOP_JS = """
     return Math.round(seconds / 86400) + ' روز پیش';
   }
 
-  function renderStatus(index) {
+  /* ---------------------------------------------------------------
+     one address, three ways to get it: fresh from the network, from
+     the browser cache, or from the copy the service worker saved.
+     That is why the shop keeps working when the internet dies.
+     --------------------------------------------------------------- */
+  function fetchJSON(url, mode, timeoutMs) {
+    var ctrl = window.AbortController ? new AbortController() : null;
+    var opts = { cache: mode };
+    if (ctrl) opts.signal = ctrl.signal;
+    var timer = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (e) {} },
+                                    timeoutMs || 8000) : null;
+    return fetch(url, opts)
+      .then(function (r) {
+        if (!r || !r.ok) throw new Error('bad response');
+        var fromCache = !!(r.headers && r.headers.get('x-azd-source') === 'cache');
+        return r.json().then(function (json) { return { json: json, cached: fromCache }; });
+      })
+      .then(function (json) { if (timer) clearTimeout(timer); return json; },
+            function (err) { if (timer) clearTimeout(timer); throw err; });
+  }
+
+  function loadJSON(path, timeoutMs) {
+    var url = BASE + path;
+    var tries = [
+      { live: true, run: function () {
+          return fetchJSON(url + '?cb=' + Date.now(), 'no-store', timeoutMs)
+            .then(function (res) {
+              return { json: res.json, live: !res.cached && navigator.onLine !== false };
+            }); } },
+      { live: false, run: function () {
+          return fetchJSON(url, 'force-cache', timeoutMs)
+            .then(function (res) { return { json: res.json, live: false }; }); } },
+      { live: false, run: function () {
+          if (!window.caches) throw new Error('no cache');
+          return caches.match(url, { ignoreSearch: true }).then(function (hit) {
+            if (!hit) throw new Error('no cache');
+            return hit.json();
+          });
+        } }
+    ];
+    function step(i) {
+      if (i >= tries.length) return Promise.reject(new Error('آفلاین'));
+      return Promise.resolve().then(tries[i].run).then(
+        function (res) { return { json: res.json, live: res.live && tries[i].live }; },
+        function () { return step(i + 1); });
+    }
+    return step(0);
+  }
+
+  function showOfflineBanner() {
+    var el = document.getElementById('sh-net');
+    if (!el) return;
+    el.className = 'netbanner show';
+    el.textContent = 'اینترنت در دسترس نیست — نسخهٔ ذخیره‌شدهٔ همین گوشی استفاده می‌شود؛ ' +
+                     'فروشگاه و تحویل کانفیگ بدون اینترنت هم کار می‌کند.';
+  }
+
+  function hideOfflineBanner() {
+    var el = document.getElementById('sh-net');
+    if (el) { el.className = 'netbanner'; el.textContent = ''; }
+  }
+
+  function renderStatus(index, live) {
     var dot = document.getElementById('sh-dot');
     var text = document.getElementById('sh-status-text');
     if (!dot || !text) return;
-    var age = index && index.refreshed_at ? (Date.now() / 1000 - index.refreshed_at) : 0;
-    var healthy = (index && index.healthy) || 0;
-    if (healthy) {
-      dot.className = 'dot ok';
-      text.innerHTML = 'آخرین تست کانفیگ‌ها: <b>' + relTime(age) + '</b> · ' +
-                       '<b>' + healthy + '</b> کانفیگ سالم ذخیره‌شده (قابل استفادهٔ آفلاین)';
-    } else {
-      text.textContent = 'وضعیت کانفیگ‌ها در حال به‌روزرسانی است…';
+    if (!index) {
+      dot.className = 'dot off';
+      text.innerHTML = 'حالت آفلاین · از نسخهٔ ذخیره‌شده روی این دستگاه استفاده می‌شود';
+      return;
     }
+    var known = index.refreshed_at ? true : false;
+    var age = known ? (Date.now() / 1000 - index.refreshed_at) : 0;
+    var healthy = index.healthy || 0;
+    var tail = known
+      ? 'آخرین تست کانفیگ‌ها <b>' + relTime(age) + '</b>'
+      : 'کانفیگ‌های ذخیره‌شده آماده‌اند';
+    if (!live) {
+      dot.className = 'dot off';
+      text.innerHTML = 'آفلاین · از نسخهٔ ذخیره‌شدهٔ همین دستگاه · ' + tail +
+                       ' · <b>' + healthy + '</b> کانفیگ سالم';
+    } else if (known && age < 1080) {
+      dot.className = 'dot ok';
+      text.innerHTML = 'آنلاین · ' + tail + ' · <b>' + healthy + '</b> کانفیگ سالم';
+    } else if (known && age < 3600) {
+      dot.className = 'dot warn';
+      text.innerHTML = tail + ' · به‌روزرسانی خودکار در راه است · <b>' + healthy + '</b> کانفیگ سالم';
+    } else {
+      dot.className = 'dot warn';
+      text.innerHTML = tail + ' · <b>' + healthy + '</b> کانفیگ ذخیره‌شده آماده است';
+    }
+  }
+
+  function refreshStatus(manual) {
+    var btn = document.getElementById('sh-refresh');
+    if (manual && btn) { btn.disabled = true; btn.textContent = '…'; }
+    return loadJSON('index.json', 8000)
+      .then(function (res) {
+        if (res.live) hideOfflineBanner(); else showOfflineBanner();
+        renderStatus(res.json, res.live);
+      })
+      .catch(function () {
+        showOfflineBanner();
+        renderStatus(null, false);
+      })
+      .then(function () {
+        if (btn) { btn.disabled = false; btn.textContent = '↻'; }
+      });
   }
 
   var lastResult = null;
@@ -375,6 +480,8 @@ SHOP_JS = """
   }
 
   function fail(msg) {
+    var go = document.getElementById('sh-go');
+    if (go) go.disabled = false;
     document.getElementById('sh-out').innerHTML = '<p class="bad">' + msg + '</p>';
   }
 
@@ -382,17 +489,20 @@ SHOP_JS = """
     var enc = new TextEncoder();
     var out = document.getElementById('sh-out');
     out.innerHTML = '<p class="muted">در حال بررسی کد…</p>';
-    return fetch(BASE + 'index.json', { cache: 'no-store' })
-      .then(function (r) { return r.json(); })
-      .then(function (index) {
+    var wasOffline = false;
+    return loadJSON('index.json', 8000)
+      .then(function (res) {
+        var index = res.json;
+        if (!res.live) { wasOffline = true; showOfflineBanner(); }
         return crypto.subtle.digest('SHA-256', enc.encode(code)).then(function (digest) {
           var key16 = hex(digest).slice(0, 16);
           var rank = index.keys[key16];
           if (rank === undefined) throw new Error('کد پیدا نشد');
           var plan = index.plans[rank];
-          return fetch(BASE + plan + '.json', { cache: 'force-cache' })
-            .then(function (r) { return r.json(); })
-            .then(function (file) {
+          return loadJSON(plan + '.json', 12000)
+            .then(function (res2) {
+              var file = res2.json;
+              if (!res2.live) wasOffline = true;
               var b64 = file.entries[key16];
               if (!b64) throw new Error('این کد برای این پلن ثبت نشده');
               var raw = b64ToBytes(b64);
@@ -425,7 +535,8 @@ SHOP_JS = """
       .then(function (result) {
         lastResult = result;
         out.innerHTML = '<p class="ok">کوپن معتبر — ' + result.list.length +
-          ' کانفیگ آمادهٔ استفاده (' + result.plan + ')</p>';
+          ' کانفیگ آمادهٔ استفاده (' + result.plan + ')' +
+          (wasOffline ? ' <span class="badge">آفلاین · نسخهٔ ذخیره‌شده</span>' : '') + '</p>';
         document.getElementById('sh-help').style.display = 'block';
         showCandidate(0);
         document.getElementById('sh-copy').onclick = function () {
@@ -462,19 +573,20 @@ SHOP_JS = """
                         'بدون هیچ مشکل کار می‌کند. برای پشتیبانی: ایتا @' + window.__AZD_EITAA__ + '</p>';
       });
     };
-    fetch(BASE + 'index.json', { cache: 'no-store' })
-      .then(function (r) { return r.json(); })
-      .then(renderStatus)
-      .catch(function () {
-        fetch(BASE + 'index.json', { cache: 'force-cache' })
-          .then(function (r) { return r.json(); }).then(renderStatus).catch(function () {});
-      });
+    refreshStatus(false);
+    var refreshBtn = document.getElementById('sh-refresh');
+    if (refreshBtn) refreshBtn.onclick = function () { refreshStatus(true); };
+    setInterval(function () { if (!document.hidden) refreshStatus(false); }, 60000);
+    window.addEventListener('online', function () { hideOfflineBanner(); refreshStatus(false); });
+    window.addEventListener('offline', showOfflineBanner);
+    if (navigator.onLine === false) showOfflineBanner();
     var go = document.getElementById('sh-go');
     var input = document.getElementById('sh-code');
     go.onclick = function () {
       var code = (input.value || '').replace(/\\D/g, '');
       if (code.length !== 11) return fail('کد باید ۱۱ رقم باشد.');
       go.disabled = true;
+      setTimeout(function () { go.disabled = false; }, 12000);   // never stay locked
       deliver(code).then(function () { go.disabled = false; }, function () { go.disabled = false; });
     };
     input.addEventListener('keydown', function (e) { if (e.key === 'Enter') go.click(); });
@@ -484,11 +596,17 @@ SHOP_JS = """
 """
 
 SW = """/* آزادراه — offline-first: the shop opens even with no internet at all. */
-const CACHE = 'azadrah-v3';   /* bumped on every publish */
+const CACHE = 'azadrah-v4';   /* bumped on every publish */
 const CORE = __CORE__;
+const NET_TIMEOUT = 5000;
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(CORE)).then(() => self.skipWaiting()));
+  /* one failed file must never kill the whole offline copy */
+  event.waitUntil(
+    caches.open(CACHE)
+      .then((cache) => Promise.all(CORE.map((url) => cache.add(url).catch(() => null))))
+      .then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener('activate', (event) => {
@@ -498,30 +616,77 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+function withTimeout(promise) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('timeout')), NET_TIMEOUT);
+    promise.then((value) => { clearTimeout(timer); resolve(value); },
+                 (err) => { clearTimeout(timer); reject(err); });
+  });
+}
+
+/* newest-first for the config files: a buyer always gets the freshest batch,
+   and the copy saved on the device is used only when the network is gone */
+async function freshFirst(request) {
+  const cache = await caches.open(CACHE);
+  try {
+    const response = await withTimeout(fetch(request));
+    if (response && response.ok) {
+      cache.put(request, response.clone()).catch(() => {});
+      return response;
+    }
+    throw new Error('bad response');
+  } catch (err) {
+    const hit = await caches.match(request, { ignoreSearch: true });
+    if (hit) return markCached(hit);
+    throw err;
+  }
+}
+
+/* the page can then tell the buyer "you are seeing the copy saved on this phone" */
+async function markCached(hit) {
+  const headers = new Headers(hit.headers);
+  headers.set('x-azd-source', 'cache');
+  return new Response(await hit.blob(), { status: hit.status, statusText: hit.statusText, headers });
+}
+
+/* the page itself opens from the device instantly and updates in the background */
+async function shell(request) {
+  const cache = await caches.open(CACHE);
+  const hit = await caches.match(request, { ignoreSearch: true });
+  const network = fetch(request)
+    .then((response) => { if (response && response.ok) cache.put(request, response.clone()).catch(() => {}); return response; })
+    .catch(() => null);
+  if (hit) return hit;
+  const live = await network;
+  if (live) return live;
+  const saved = await caches.match('./index.html', { ignoreSearch: true });
+  if (saved) return saved;
+  return new Response('offline', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+}
+
 self.addEventListener('fetch', (event) => {
   const request = event.request;
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;   // never intercept config probes
 
-  // plan files never change once published: cache them the first time they are used
-  if (url.pathname.indexOf('/deliver/') > -1 || url.pathname.endsWith('/index.html') ||
-      url.pathname.endsWith('/')) {
-    event.respondWith(
-      caches.match(request).then((hit) => hit || fetch(request).then((response) => {
+  if (url.pathname.indexOf('/deliver/') > -1) {
+    event.respondWith(freshFirst(request));
+    return;
+  }
+  if (request.mode === 'navigate' || url.pathname.endsWith('/') ||
+      url.pathname.endsWith('/index.html') || url.pathname.endsWith('/sw.js')) {
+    event.respondWith(shell(request));
+    return;
+  }
+  event.respondWith(
+    caches.match(request, { ignoreSearch: true }).then((hit) => hit || fetch(request)
+      .then((response) => {
         const copy = response.clone();
         caches.open(CACHE).then((cache) => cache.put(request, copy)).catch(() => {});
         return response;
-      }).catch(() => caches.match('./index.html')))
-    );
-    return;
-  }
-
-  event.respondWith(
-    fetch(request).then((response) => {
-      const copy = response.clone();
-      caches.open(CACHE).then((cache) => cache.put(request, copy)).catch(() => {});
-      return response;
-    }).catch(() => caches.match(request))
+      })
+      .catch(() => hit))
   );
 });
 """
