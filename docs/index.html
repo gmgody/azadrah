@@ -1131,6 +1131,10 @@ boot();
     host.querySelectorAll('button').forEach(function (btn) {
       btn.onclick = function () {
         var item = list[parseInt(btn.dataset.i, 10)];
+        var match = (window.__AZD_PLANS__ || []).filter(function (p) {
+          return p.plan_code === item.plan;
+        })[0];
+        if (match) selectPlan(match);            // a repeat delivery needs its plan
         var input = document.getElementById('sh-code');
         if (input) input.value = item.code;
         var go = document.getElementById('sh-go');
