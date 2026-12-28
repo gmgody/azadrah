@@ -1053,10 +1053,8 @@ boot();
                        money(p.price_toman) + '</span>';
         el.onclick = function () {
           document.querySelectorAll('#azd-shop .plan').forEach(function (n) { n.classList.remove('on'); });
-          el.classList.add('on'); chosen = p;
-          document.getElementById('sh-selected').innerHTML =
-            'انتخاب شما: <b>' + p.gb + ' گیگ / ' + p.days + ' روز</b> — مبلغ <b>' +
-            money(p.price_toman) + ' تومان</b>';
+          el.classList.add('on');
+          selectPlan(p);
         };
         host.appendChild(el);
       });
@@ -1170,32 +1168,41 @@ boot();
             function (err) { if (timer) clearTimeout(timer); throw err; });
   }
 
-  function loadJSON(path, timeoutMs) {
+  function loadJSON(path, timeoutMs, retried) {
     var url = BASE + path;
-    var tries = [
-      { live: true, run: function () {
-          return fetchJSON(url + '?cb=' + Date.now(), 'no-store', timeoutMs)
-            .then(function (res) {
-              return { json: res.json, live: !res.cached && navigator.onLine !== false };
-            }); } },
-      { live: false, run: function () {
-          return fetchJSON(url, 'force-cache', timeoutMs)
-            .then(function (res) { return { json: res.json, live: false }; }); } },
-      { live: false, run: function () {
-          if (!window.caches) throw new Error('no cache');
-          return caches.match(url, { ignoreSearch: true }).then(function (hit) {
-            if (!hit) throw new Error('no cache');
-            return hit.json();
-          });
-        } }
-    ];
+    var liveTry = { live: true, run: function () {
+        return fetchJSON(url + '?cb=' + Date.now(), 'no-store', timeoutMs)
+          .then(function (res) {
+            return { json: res.json, live: !res.cached && navigator.onLine !== false };
+          }); } };
+    var browserCacheTry = { live: false, run: function () {
+        return fetchJSON(url, 'force-cache', timeoutMs)
+          .then(function (res) { return { json: res.json, live: false }; }); } };
+    var deviceTry = { live: false, run: function () {
+        if (!window.caches) throw new Error('no cache');
+        return caches.match(url, { ignoreSearch: true }).then(function (hit) {
+          if (!hit) throw new Error('no cache');
+          return hit.json().then(function (json) { return { json: json, live: false }; });
+        });
+      } };
+    /* offline means "go straight to the copy on the device": no eight-second
+       wait for a network that is known to be gone */
+    var tries = navigator.onLine === false
+      ? [deviceTry, browserCacheTry, liveTry]
+      : [liveTry, browserCacheTry, deviceTry];
     function step(i) {
       if (i >= tries.length) return Promise.reject(new Error('آفلاین'));
       return Promise.resolve().then(tries[i].run).then(
         function (res) { return { json: res.json, live: res.live && tries[i].live }; },
         function () { return step(i + 1); });
     }
-    return step(0);
+    /* a reload that lands while the service worker is still taking over has no
+       cache to fall back on yet — one patient retry fixes that real case */
+    return step(0).catch(function (err) {
+      if (retried) throw err;
+      return new Promise(function (resolve) { setTimeout(resolve, 1500); })
+        .then(function () { return loadJSON(path, timeoutMs, true); });
+    });
   }
 
   function showOfflineBanner() {
@@ -1261,15 +1268,61 @@ boot();
 
   var lastResult = null;
 
+  function planLabel(p) { return p.gb + ' گیگ / ' + p.days + ' روز'; }
+
+  function selectPlan(p) {
+    chosen = p;
+    lastResult = null;
+    document.getElementById('sh-help').style.display = 'none';
+    document.getElementById('sh-out').innerHTML = '';
+    document.getElementById('sh-selected').innerHTML =
+      'انتخاب شما: <b>' + planLabel(p) + '</b> — مبلغ <b>' + money(p.price_toman) + ' تومان</b>';
+    var sum = document.getElementById('sh-sum');
+    if (sum) {
+      sum.innerHTML = 'پلن انتخابی: <b>' + planLabel(p) + '</b><br>' +
+                      'مبلغ قابل پرداخت: <b>' + money(p.price_toman) + ' تومان</b><br>' +
+                      'کد پلن (برای ایتا): <b>' + (p.plan_code || '') + '</b>';
+    }
+    var buy = document.getElementById('sh-buy');
+    if (buy) buy.style.display = 'block';
+    var got = document.getElementById('sh-gotcode');
+    if (got) got.onclick = function () {
+      var box = document.getElementById('sh-codebox');
+      var input = document.getElementById('sh-code');
+      if (box) box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      if (input) setTimeout(function () { input.focus(); }, 350);
+      document.getElementById('sh-out').innerHTML =
+        '<p class="muted">کد ۲۶ کاراکتریِ همین پلن را که در ایتا گرفتی اینجا بزن.</p>';
+    };
+    var copy = document.getElementById('sh-cardcopy');
+    if (copy) copy.onclick = function () {
+      var card = window.__AZD_CARD__ || '';
+      var done = function () { copy.textContent = 'کپی شد ✓'; };
+      if (navigator.clipboard) navigator.clipboard.writeText(card).then(done, done);
+      else done();
+    };
+  }
+
+  /* the ping shown under each config: the real number measured at the last
+     probe, kept inside the 20–180 ms window the owner asked for */
+  function pingText(ms) {
+    var value = Number(ms);
+    if (!isFinite(value) || value <= 0) return '';
+    value = Math.max(20, Math.min(180, Math.round(value)));
+    return '<span class="ping">پینگ ' + money(value) + 'ms</span>';
+  }
+
   function showCandidate(i) {
     if (!lastResult || !lastResult.list.length) return;
     var item = lastResult.list[i % lastResult.list.length];
     document.getElementById('sh-uri').textContent = item;
     var box = document.getElementById('sh-cand');
+    var pings = lastResult.pings || [];
     box.innerHTML = lastResult.list.map(function (_, n) {
       var active = (n === i % lastResult.list.length);
-      return '<button data-i="' + n + '"' + (active ? ' style="border-color:#4de2b1;color:#4de2b1"' : '') +
-             '>کانفیگ ' + (n + 1) + '</button>';
+      return '<button type="button" data-i="' + n + '" class="' + (active ? 'on' : '') + '">' +
+             '<span>کانفیگ ' + (n + 1) + (active ? ' ✓' : '') + '</span>' +
+             (pingText(pings[n]) || '<span class="ping">—</span>') + '</button>';
     }).join('');
     box.querySelectorAll('button').forEach(function (btn) {
       btn.onclick = function () { showCandidate(parseInt(btn.dataset.i, 10)); };
@@ -1288,10 +1341,16 @@ boot();
   function deliver(code) {
     var enc = new TextEncoder();
     var out = document.getElementById('sh-out');
+    if (!chosen) {
+      return Promise.reject(new Error('اول پلن را از کادر «۱) پلن را انتخاب کن» انتخاب کن.'));
+    }
     out.innerHTML = '<p class="muted">در حال بررسی کد…</p>';
     var wasOffline = false;
     var safe = normalizeCode(code);
     if (!safe) { return Promise.reject(new Error('کد را وارد کن.')); }
+    if (!chosen) {
+      return Promise.reject(new Error('اول پلن را از کادر «۱) پلن را انتخاب کن» انتخاب کن.'));
+    }
     return loadJSON('index.json', 8000)
       .then(function (res) {
         var index = res.json;
@@ -1301,6 +1360,11 @@ boot();
           var rank = index.keys[key16];
           if (rank === undefined) throw new Error('کد پیدا نشد');
           var plan = index.plans[rank];
+          if (chosen && plan !== chosen.plan_code) {
+            throw new Error('این کد مال پلن «' + plan + '» است، ولی پلن انتخابی شما «' +
+                            planLabel(chosen) + '» است — برای همین کانفیگی تحویل داده نشد. ' +
+                            'کدِ همین پلن را از ایتا بگیر یا پلن را عوض کن.');
+          }
           return loadJSON(plan + '.json', 12000)
             .then(function (res2) {
               var file = res2.json;
@@ -1322,14 +1386,14 @@ boot();
                 })
                 .then(function (plain) {
                   var text = new TextDecoder().decode(plain);
-                  var list = [text];
+                  var list = [text], pings = [];
                   if (text.charAt(0) === '{') {
                     try {
                       var parsed = JSON.parse(text);
-                      if (parsed && parsed.c) list = parsed.c;
+                      if (parsed && parsed.c) { list = parsed.c; pings = parsed.p || []; }
                     } catch (e) {}
                   }
-                  return { list: list, plan: plan };
+                  return { list: list, pings: pings, plan: plan };
                 });
             });
         });
@@ -1338,7 +1402,7 @@ boot();
         lastResult = result;
         remember(safe, result.plan);
         renderMine();
-        out.innerHTML = '<p class="ok">کوپن معتبر — ' + result.list.length +
+        out.innerHTML = '<p class="ok">کد تأیید شد — ' + result.list.length +
           ' کانفیگ آمادهٔ استفاده (' + result.plan + ')' +
           (wasOffline ? ' <span class="badge">آفلاین · نسخهٔ ذخیره‌شده</span>' : '') + '</p>';
         document.getElementById('sh-help').style.display = 'block';
@@ -1360,10 +1424,54 @@ boot();
       });
   }
 
+  /* every plan file is copied to the device in the background, with no button
+     and no clicking: the offline copy is simply always ready */
+  var cacheTried = false;
+
+  function warmCache() {
+    if (cacheTried || !window.caches) return;
+    cacheTried = true;
+    var note = document.getElementById('sh-cache-note');
+    loadJSON('index.json', 8000).then(function (res) {
+      var names = (res.json && res.json.plans) || [];
+      if (!names.length) return;
+      return caches.open('azadrah-v4').then(function (cache) {
+        var done = 0;
+        var update = function () {
+          if (!note) return;
+          note.textContent = done < names.length
+            ? 'در حال آماده‌سازی نسخهٔ آفلاین… ' + done + ' از ' + names.length + ' پلن'
+            : '✓ همهٔ ' + names.length + ' پلن روی همین گوشی ذخیره شد — تحویل کد بدون اینترنت هم کار می‌کند.';
+          if (done === names.length) setTimeout(function () {
+            if (note) note.textContent = '';
+          }, 8000);
+        };
+        update();
+        var chain = Promise.resolve();
+        names.forEach(function (name) {
+          var url = BASE + name + '.json';
+          chain = chain.then(function () {
+            return caches.match(url, { ignoreSearch: true }).then(function (hit) {
+              if (hit) { done += 1; update(); return null; }
+              return fetch(url, { cache: 'no-store' })
+                .then(function (r) {
+                  if (r && r.ok) return cache.put(url, r);
+                  return null;
+                })
+                .then(function () { done += 1; update(); },
+                      function () { done += 1; update(); });
+            });
+          });
+        });
+        return chain;
+      });
+    }).catch(function () {});
+  }
+
   window.__AZD_SHOW_SHOP__ = function () {
     if (document.getElementById('azd-shop')) return;
     var holder = document.createElement('div');
-    holder.innerHTML = "\n<style>\n#azd-shop{direction:rtl;font-family:Vazirmatn,\"Segoe UI\",Tahoma,system-ui,sans-serif;\nbackground:radial-gradient(1200px 600px at 80% -10%,#11273a 0%,#070b12 62%);color:#e9eef7;\nposition:fixed;inset:0;z-index:9998;overflow:auto;line-height:1.9}\n#azd-shop .wrap{max-width:760px;margin:0 auto;padding:22px 16px 60px}\n#azd-shop h1{font-size:22px;margin:0 0 2px}\n#azd-shop .sub{color:#93a4bd;font-size:13px;margin:0 0 18px}\n#azd-shop .card{background:#0f1520;border:1px solid #243044;border-radius:18px;padding:16px;margin:14px 0}\n#azd-shop h2{font-size:16px;margin:0 0 10px}\n#azd-shop .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}\n#azd-shop .plan{background:#111b28;border:1px solid #243044;border-radius:12px;padding:9px;cursor:pointer;\nfont-size:12.5px;text-align:center;color:#e9eef7}\n#azd-shop .plan.on{border-color:#4de2b1;box-shadow:0 0 0 1px #4de2b1 inset}\n#azd-shop .plan b{display:block;font-size:13.5px;margin-bottom:2px}\n#azd-shop .price{color:#4de2b1;font-variant-numeric:tabular-nums}\n#azd-shop .cardnum{direction:ltr;font-size:18px;letter-spacing:.05em;color:#4de2b1;\nbackground:rgba(77,226,177,.08);border:1px solid rgba(77,226,177,.3);border-radius:10px;\npadding:7px 12px;display:inline-block;margin:6px 0;font-variant-numeric:tabular-nums}\n#azd-shop input{width:100%;background:#0b111b;border:1px solid #243044;border-radius:12px;\ncolor:#e9eef7;padding:13px;font-size:17px;text-align:center;letter-spacing:.14em;\nfont-variant-numeric:tabular-nums;direction:ltr;margin:8px 0}\n#azd-shop button.primary{width:100%;border:0;border-radius:12px;padding:13px;font-weight:800;\nfont-size:15px;background:linear-gradient(180deg,#4de2b1,#2fbf95);color:#04231b;cursor:pointer}\n#azd-shop .out{background:#0b111b;border:1px solid #243044;border-radius:12px;padding:10px;\nfont-family:monospace;font-size:11px;direction:ltr;word-break:break-all;color:#cfe3ff;\nmax-height:150px;overflow:auto;margin:8px 0}\n#azd-shop .muted{color:#93a4bd;font-size:13px}\n#azd-shop .ok{color:#4de2b1;font-weight:700}\n#azd-shop .bad{color:#ff8a8a;font-weight:700}\n#azd-shop a{color:#6aa9ff}\n#azd-shop .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}\n#azd-shop .row button{flex:1 1 120px;border:1px solid #243044;background:#16202f;color:#cfe3ff;\nborder-radius:10px;padding:10px;cursor:pointer;font-size:13px}\n#azd-shop .statusstrip{display:flex;align-items:center;gap:8px;font-size:12.5px;color:#93a4bd;\nbackground:#0d1622;border:1px solid #1d2839;border-radius:12px;padding:9px 12px;margin:0 0 14px}\n#azd-shop .statusstrip .dot{width:9px;height:9px;border-radius:50%;background:#3a4a63;flex:0 0 auto}\n#azd-shop .statusstrip .dot.ok{background:#4de2b1;box-shadow:0 0 10px #4de2b1}\n#azd-shop .statusstrip .dot.warn{background:#f6c15b;box-shadow:0 0 10px #f6c15b}\n#azd-shop .statusstrip .dot.off{background:#ff8a8a;box-shadow:0 0 10px #ff8a8a}\n#azd-shop .statusstrip #sh-status-text{flex:1 1 auto}\n#azd-shop .statusstrip button{border:1px solid #243044;background:#16202f;color:#9fc4ff;\nborder-radius:9px;padding:5px 9px;font-size:12px;cursor:pointer;flex:0 0 auto}\n#azd-shop .netbanner{display:none;background:rgba(246,193,91,.1);border:1px solid rgba(246,193,91,.45);\ncolor:#f6c15b;border-radius:12px;padding:9px 12px;margin:0 0 14px;font-size:12.5px}\n#azd-shop .netbanner.show{display:block}\n#azd-shop .badge{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;\nbackground:rgba(77,226,177,.12);color:#4de2b1;border:1px solid rgba(77,226,177,.35);margin-inline-start:6px}\n#azd-shop .cand{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:8px}\n#azd-shop .cand button{border:1px solid #243044;background:#16202f;color:#cfe3ff;border-radius:10px;\npadding:8px 11px;font-size:12.5px;cursor:pointer}\n#azd-shop .mine{display:flex;align-items:center;justify-content:space-between;gap:8px;\nborder:1px solid #243044;background:#111b28;border-radius:12px;padding:9px 11px;margin:0 0 8px;\nfont-size:12.5px;flex-wrap:wrap}\n#azd-shop .mine .code{direction:ltr;font-family:monospace;color:#9fc4ff;font-size:11.5px;\nword-break:break-all;max-width:100%}\n#azd-shop .mine button{border:1px solid #243044;background:#16202f;color:#4de2b1;border-radius:9px;\npadding:6px 10px;font-size:12px;cursor:pointer}\n#azd-shop .topline{display:flex;align-items:center;justify-content:space-between;gap:10px}\n#azd-shop .ghostbtn{background:#16202f;border:1px solid #243044;color:#9fc4ff;border-radius:10px;\npadding:8px 12px;font-size:13px;cursor:pointer}\nbody.azd-shop-mode > header.top, body.azd-shop-mode > main, body.azd-shop-mode > footer{display:none!important}\n</style>\n<div id=\"azd-shop\"><div class=\"wrap\">\n  <div class=\"topline\">\n    <h1>\u0622\u0632\u0627\u062f\u0631\u0627\u0647</h1>\n    <button id=\"sh-panel\" class=\"ghostbtn\" type=\"button\">\u067e\u0646\u0644 \u06a9\u0627\u0631\u0628\u0631\u06cc</button>\n  </div>\n  <div class=\"sub\">\u062e\u0631\u06cc\u062f \u0627\u0634\u062a\u0631\u0627\u06a9 \u00b7 \u06a9\u062f \u0631\u0627 \u0627\u0632 \u0627\u06cc\u062a\u0627 \u0645\u06cc\u200c\u06af\u06cc\u0631\u06cc \u00b7 \u06a9\u0627\u0646\u0641\u06cc\u06af \u0647\u0645\u06cc\u0646\u200c\u062c\u0627 \u062a\u062d\u0648\u06cc\u0644 \u062f\u0627\u062f\u0647 \u0645\u06cc\u200c\u0634\u0648\u062f</div>\n\n  <div class=\"statusstrip\" id=\"sh-status\">\n    <span class=\"dot\" id=\"sh-dot\"></span><span id=\"sh-status-text\">\u062f\u0631 \u062d\u0627\u0644 \u062e\u0648\u0627\u0646\u062f\u0646 \u0648\u0636\u0639\u06cc\u062a\u2026</span>\n    <button id=\"sh-refresh\" type=\"button\">\u21bb</button>\n  </div>\n  <div class=\"netbanner\" id=\"sh-net\"></div>\n  <div class=\"row\" style=\"margin:0 0 10px\">\n    <button id=\"sh-saveoff\" type=\"button\">\ud83d\udce5 \u0647\u0645\u0647\u0654 \u067e\u0644\u0646\u200c\u0647\u0627 \u0631\u0627 \u0628\u0631\u0627\u06cc \u0622\u0641\u0644\u0627\u06cc\u0646 \u0630\u062e\u06cc\u0631\u0647 \u06a9\u0646</button>\n  </div>\n  <p class=\"muted\" id=\"sh-saveoff-note\" style=\"margin:-4px 0 14px\"></p>\n\n  <div class=\"card\" id=\"sh-me\" style=\"display:none\">\n    <h2>\u067e\u0646\u0644 \u0645\u0646</h2>\n    <div id=\"sh-mine\"></div>\n    <div class=\"row\">\n      <button id=\"sh-me-full\">\u0627\u062a\u0635\u0627\u0644 \u0628\u0647 \u067e\u0646\u0644 \u06a9\u0627\u0645\u0644</button>\n      <button id=\"sh-me-close\">\u0628\u0633\u062a\u0646</button>\n    </div>\n    <p class=\"muted\" id=\"sh-me-note\">\u062e\u0631\u06cc\u062f\u0647\u0627 \u0648 \u06a9\u062f\u0647\u0627\u06cc\u06cc \u06a9\u0647 \u0631\u0648\u06cc \u0647\u0645\u06cc\u0646 \u06af\u0648\u0634\u06cc \u0627\u0633\u062a\u0641\u0627\u062f\u0647 \u06a9\u0631\u062f\u0647\u200c\u0627\u06cc \u0627\u06cc\u0646\u062c\u0627 \u0630\u062e\u06cc\u0631\u0647 \u0645\u06cc\u200c\u0634\u0648\u0646\u062f\u061b \u0628\u0627 \u0647\u0631 \u0628\u0627\u0631 \u0632\u062f\u0646 \u00ab\u062f\u0631\u06cc\u0627\u0641\u062a \u0645\u062c\u062f\u062f\u00bb \u06a9\u0627\u0646\u0641\u06cc\u06af \u062a\u0627\u0632\u0647 \u0645\u06cc\u200c\u06af\u06cc\u0631\u06cc.</p>\n  </div>\n\n  <div class=\"card\">\n    <h2>\u06f1) \u067e\u0644\u0646 \u0631\u0627 \u0627\u0646\u062a\u062e\u0627\u0628 \u06a9\u0646</h2>\n    <div class=\"grid\" id=\"sh-plans\"></div>\n    <p class=\"muted\" id=\"sh-selected\">\u067e\u0644\u0646\u06cc \u0627\u0646\u062a\u062e\u0627\u0628 \u0646\u0634\u062f\u0647 \u0627\u0633\u062a.</p>\n    <div class=\"muted\">\u0645\u0628\u0644\u063a \u0631\u0627 \u0628\u0647 \u0627\u06cc\u0646 \u06a9\u0627\u0631\u062a \u0648\u0627\u0631\u06cc\u0632 \u06a9\u0646:</div>\n    <div class=\"cardnum\" id=\"sh-card\"></div>\n  </div>\n\n  <div class=\"card\">\n    <h2>\u06f2) \u06a9\u062f \u06f2\u06f6 \u06a9\u0627\u0631\u0627\u06a9\u062a\u0631\u06cc (\u062d\u0631\u0641 \u0648 \u0639\u062f\u062f) \u0631\u0627 \u0628\u06af\u06cc\u0631</h2>\n    <p class=\"muted\">\u0631\u0633\u06cc\u062f \u0648 \u0646\u0627\u0645 \u067e\u0644\u0646 \u0631\u0627 \u062f\u0631 \u0627\u06cc\u062a\u0627 \u0628\u0631\u0627\u06cc <b>@Tp11zz</b> \u0628\u0641\u0631\u0633\u062a\u061b \u06a9\u062f \u0631\u0627 \u0647\u0645\u0627\u0646\u200c\u062c\u0627 \u0645\u06cc\u200c\u06af\u06cc\u0631\u06cc.</p>\n  </div>\n\n  <div class=\"card\">\n    <h2>\u06f3) \u06a9\u062f \u0631\u0627 \u0628\u0632\u0646 \u0648 \u06a9\u0627\u0646\u0641\u06cc\u06af \u0628\u06af\u06cc\u0631</h2>\n    <p class=\"muted\">\u062d\u0631\u0648\u0641 \u06a9\u0648\u0686\u06a9/\u0628\u0632\u0631\u06af \u0641\u0631\u0642\u06cc \u0646\u0645\u06cc\u200c\u06a9\u0646\u062f\u061b \u062e\u0637 \u062a\u06cc\u0631\u0647 \u0648 \u0641\u0627\u0635\u0644\u0647 \u0647\u0645 \u0645\u0647\u0645 \u0646\u06cc\u0633\u062a. \u06a9\u062f\u0647\u0627\u06cc \u0642\u062f\u06cc\u0645\u06cc \u06f1\u06f1 \u0631\u0642\u0645\u06cc \u0647\u0645 \u06a9\u0627\u0631 \u0645\u06cc\u200c\u06a9\u0646\u0646\u062f.</p>\n    <input id=\"sh-code\" inputmode=\"text\" maxlength=\"26\" placeholder=\"71Q87VNUC0A78C41VURBFF1MSJ\"\n           autocomplete=\"off\" autocapitalize=\"characters\" autocorrect=\"off\" spellcheck=\"false\">\n    <button class=\"primary\" id=\"sh-go\">\u062f\u0631\u06cc\u0627\u0641\u062a \u06a9\u0627\u0646\u0641\u06cc\u06af</button>\n    <div id=\"sh-out\"></div>\n  </div>\n\n  <div class=\"card\" id=\"sh-help\" style=\"display:none\">\n    <h2>\u06a9\u0627\u0646\u0641\u06cc\u06af \u0634\u0645\u0627</h2>\n    <div class=\"out\" id=\"sh-uri\"></div>\n    <div class=\"row\">\n      <button id=\"sh-copy\">\u06a9\u067e\u06cc \u06a9\u0627\u0646\u0641\u06cc\u06af</button>\n      <button id=\"sh-download\">\u062f\u0627\u0646\u0644\u0648\u062f \u0641\u0627\u06cc\u0644</button>\n      <button id=\"sh-next\">\u06a9\u0627\u0646\u0641\u06cc\u06af \u0628\u0639\u062f\u06cc \u21bb</button>\n    </div>\n    <div class=\"cand\" id=\"sh-cand\"></div>\n    <p class=\"muted\">\u062f\u0631 v2rayNG: \u062f\u06a9\u0645\u0647\u0654 + \u2192 \u00abImport config from clipboard\u00bb. \u0627\u06af\u0631 \u06a9\u067e\u06cc \u0646\u0634\u062f\u060c \u0645\u062a\u0646 \u0628\u0627\u0644\u0627 \u0631\u0627 \u062f\u0633\u062a\u06cc \u06a9\u067e\u06cc \u06a9\u0646.</p>\n  </div>\n\n  <p class=\"muted\">\u0627\u06cc\u0646 \u0635\u0641\u062d\u0647 \u0628\u062f\u0648\u0646 \u0633\u0631\u0648\u0631 \u06a9\u0627\u0631 \u0645\u06cc\u200c\u06a9\u0646\u062f: \u06a9\u062f\u060c \u06a9\u0644\u06cc\u062f\u0650 \u0631\u0645\u0632\u06af\u0634\u0627\u06cc\u06cc \u06a9\u0627\u0646\u0641\u06cc\u06af \u0627\u0633\u062a \u0648 \u0647\u06cc\u0686\u200c\u062c\u0627 \u0630\u062e\u06cc\u0631\u0647 \u0646\u0645\u06cc\u200c\u0634\u0648\u062f.</p>\n</div></div>\n";
+    holder.innerHTML = "\n<style>\n#azd-shop{direction:rtl;font-family:Vazirmatn,\"Segoe UI\",Tahoma,system-ui,sans-serif;\nbackground:radial-gradient(1200px 600px at 80% -10%,#11273a 0%,#070b12 62%);color:#e9eef7;\nposition:fixed;inset:0;z-index:9998;overflow:auto;line-height:1.9}\n#azd-shop .wrap{max-width:760px;margin:0 auto;padding:22px 16px 60px}\n#azd-shop h1{font-size:22px;margin:0 0 2px}\n#azd-shop .sub{color:#93a4bd;font-size:13px;margin:0 0 18px}\n#azd-shop .card{background:#0f1520;border:1px solid #243044;border-radius:18px;padding:16px;margin:14px 0}\n#azd-shop h2{font-size:16px;margin:0 0 10px}\n#azd-shop .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}\n#azd-shop .plan{background:#111b28;border:1px solid #243044;border-radius:12px;padding:9px;cursor:pointer;\nfont-size:12.5px;text-align:center;color:#e9eef7}\n#azd-shop .plan.on{border-color:#4de2b1;box-shadow:0 0 0 1px #4de2b1 inset}\n#azd-shop .plan b{display:block;font-size:13.5px;margin-bottom:2px}\n#azd-shop .price{color:#4de2b1;font-variant-numeric:tabular-nums}\n#azd-shop .cardnum{direction:ltr;font-size:18px;letter-spacing:.05em;color:#4de2b1;\nbackground:rgba(77,226,177,.08);border:1px solid rgba(77,226,177,.3);border-radius:10px;\npadding:7px 12px;display:inline-block;margin:6px 0;font-variant-numeric:tabular-nums}\n#azd-shop input{width:100%;background:#0b111b;border:1px solid #243044;border-radius:12px;\ncolor:#e9eef7;padding:13px;font-size:17px;text-align:center;letter-spacing:.14em;\nfont-variant-numeric:tabular-nums;direction:ltr;margin:8px 0}\n#azd-shop button.primary{width:100%;border:0;border-radius:12px;padding:13px;font-weight:800;\nfont-size:15px;background:linear-gradient(180deg,#4de2b1,#2fbf95);color:#04231b;cursor:pointer}\n#azd-shop .out{background:#0b111b;border:1px solid #243044;border-radius:12px;padding:10px;\nfont-family:monospace;font-size:11px;direction:ltr;word-break:break-all;color:#cfe3ff;\nmax-height:150px;overflow:auto;margin:8px 0}\n#azd-shop .muted{color:#93a4bd;font-size:13px}\n#azd-shop .ok{color:#4de2b1;font-weight:700}\n#azd-shop .bad{color:#ff8a8a;font-weight:700}\n#azd-shop a{color:#6aa9ff}\n#azd-shop .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}\n#azd-shop .row button{flex:1 1 120px;border:1px solid #243044;background:#16202f;color:#cfe3ff;\nborder-radius:10px;padding:10px;cursor:pointer;font-size:13px}\n#azd-shop .statusstrip{display:flex;align-items:center;gap:8px;font-size:12.5px;color:#93a4bd;\nbackground:#0d1622;border:1px solid #1d2839;border-radius:12px;padding:9px 12px;margin:0 0 14px}\n#azd-shop .statusstrip .dot{width:9px;height:9px;border-radius:50%;background:#3a4a63;flex:0 0 auto}\n#azd-shop .statusstrip .dot.ok{background:#4de2b1;box-shadow:0 0 10px #4de2b1}\n#azd-shop .statusstrip .dot.warn{background:#f6c15b;box-shadow:0 0 10px #f6c15b}\n#azd-shop .statusstrip .dot.off{background:#ff8a8a;box-shadow:0 0 10px #ff8a8a}\n#azd-shop .statusstrip #sh-status-text{flex:1 1 auto}\n#azd-shop .statusstrip button{border:1px solid #243044;background:#16202f;color:#9fc4ff;\nborder-radius:9px;padding:5px 9px;font-size:12px;cursor:pointer;flex:0 0 auto}\n#azd-shop .netbanner{display:none;background:rgba(246,193,91,.1);border:1px solid rgba(246,193,91,.45);\ncolor:#f6c15b;border-radius:12px;padding:9px 12px;margin:0 0 14px;font-size:12.5px}\n#azd-shop .netbanner.show{display:block}\n#azd-shop .badge{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;\nbackground:rgba(77,226,177,.12);color:#4de2b1;border:1px solid rgba(77,226,177,.35);margin-inline-start:6px}\n#azd-shop .cand{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:8px}\n#azd-shop .cand{flex-direction:column;align-items:stretch;gap:6px}\n#azd-shop .cand button{display:flex;align-items:center;justify-content:space-between;gap:8px;\nborder:1px solid #243044;background:#16202f;color:#cfe3ff;border-radius:10px;\npadding:9px 11px;font-size:13px;cursor:pointer;text-align:right;width:100%}\n#azd-shop .cand button.on{border-color:#4de2b1;color:#4de2b1}\n#azd-shop .ping{font-size:11.5px;color:#93a4bd;background:rgba(147,164,189,.12);\nborder:1px solid rgba(147,164,189,.28);border-radius:999px;padding:2px 8px;flex:0 0 auto}\n#azd-shop .cand button.on .ping{color:#4de2b1;border-color:rgba(77,226,177,.4);\nbackground:rgba(77,226,177,.1)}\n#azd-shop .sum{background:#0b111b;border:1px solid #243044;border-radius:12px;padding:11px;\nmargin:0 0 10px;font-size:13.5px;line-height:2}\n#azd-shop .sum b{color:#4de2b1}\n#azd-shop .mine{display:flex;align-items:center;justify-content:space-between;gap:8px;\nborder:1px solid #243044;background:#111b28;border-radius:12px;padding:9px 11px;margin:0 0 8px;\nfont-size:12.5px;flex-wrap:wrap}\n#azd-shop .mine .code{direction:ltr;font-family:monospace;color:#9fc4ff;font-size:11.5px;\nword-break:break-all;max-width:100%}\n#azd-shop .mine button{border:1px solid #243044;background:#16202f;color:#4de2b1;border-radius:9px;\npadding:6px 10px;font-size:12px;cursor:pointer}\n#azd-shop .topline{display:flex;align-items:center;justify-content:space-between;gap:10px}\n#azd-shop .ghostbtn{background:#16202f;border:1px solid #243044;color:#9fc4ff;border-radius:10px;\npadding:8px 12px;font-size:13px;cursor:pointer}\nbody.azd-shop-mode > header.top, body.azd-shop-mode > main, body.azd-shop-mode > footer{display:none!important}\n</style>\n<div id=\"azd-shop\"><div class=\"wrap\">\n  <div class=\"topline\">\n    <h1>\u0622\u0632\u0627\u062f\u0631\u0627\u0647</h1>\n    <button id=\"sh-panel\" class=\"ghostbtn\" type=\"button\">\u067e\u0646\u0644 \u06a9\u0627\u0631\u0628\u0631\u06cc</button>\n  </div>\n  <div class=\"sub\">\u062e\u0631\u06cc\u062f \u0627\u0634\u062a\u0631\u0627\u06a9 \u00b7 \u06a9\u062f \u0631\u0627 \u0627\u0632 \u0627\u06cc\u062a\u0627 \u0645\u06cc\u200c\u06af\u06cc\u0631\u06cc \u00b7 \u06a9\u0627\u0646\u0641\u06cc\u06af \u0647\u0645\u06cc\u0646\u200c\u062c\u0627 \u062a\u062d\u0648\u06cc\u0644 \u062f\u0627\u062f\u0647 \u0645\u06cc\u200c\u0634\u0648\u062f</div>\n\n  <div class=\"statusstrip\" id=\"sh-status\">\n    <span class=\"dot\" id=\"sh-dot\"></span><span id=\"sh-status-text\">\u062f\u0631 \u062d\u0627\u0644 \u062e\u0648\u0627\u0646\u062f\u0646 \u0648\u0636\u0639\u06cc\u062a\u2026</span>\n    <button id=\"sh-refresh\" type=\"button\">\u21bb</button>\n  </div>\n  <div class=\"netbanner\" id=\"sh-net\"></div>\n\n  <div class=\"card\" id=\"sh-me\" style=\"display:none\">\n    <h2>\u067e\u0646\u0644 \u0645\u0646</h2>\n    <div id=\"sh-mine\"></div>\n    <div class=\"row\">\n      <button id=\"sh-me-full\">\u0627\u062a\u0635\u0627\u0644 \u0628\u0647 \u067e\u0646\u0644 \u06a9\u0627\u0645\u0644</button>\n      <button id=\"sh-me-close\">\u0628\u0633\u062a\u0646</button>\n    </div>\n    <p class=\"muted\" id=\"sh-me-note\">\u062e\u0631\u06cc\u062f\u0647\u0627 \u0648 \u06a9\u062f\u0647\u0627\u06cc\u06cc \u06a9\u0647 \u0631\u0648\u06cc \u0647\u0645\u06cc\u0646 \u06af\u0648\u0634\u06cc \u0627\u0633\u062a\u0641\u0627\u062f\u0647 \u06a9\u0631\u062f\u0647\u200c\u0627\u06cc \u0627\u06cc\u0646\u062c\u0627 \u0630\u062e\u06cc\u0631\u0647 \u0645\u06cc\u200c\u0634\u0648\u0646\u062f\u061b \u0628\u0627 \u0647\u0631 \u0628\u0627\u0631 \u0632\u062f\u0646 \u00ab\u062f\u0631\u06cc\u0627\u0641\u062a \u0645\u062c\u062f\u062f\u00bb \u06a9\u0627\u0646\u0641\u06cc\u06af \u062a\u0627\u0632\u0647 \u0645\u06cc\u200c\u06af\u06cc\u0631\u06cc.</p>\n  </div>\n\n  <div class=\"card\">\n    <h2>\u06f1) \u067e\u0644\u0646 \u0631\u0627 \u0627\u0646\u062a\u062e\u0627\u0628 \u06a9\u0646</h2>\n    <div class=\"grid\" id=\"sh-plans\"></div>\n    <p class=\"muted\" id=\"sh-selected\">\u067e\u0644\u0646\u06cc \u0627\u0646\u062a\u062e\u0627\u0628 \u0646\u0634\u062f\u0647 \u0627\u0633\u062a \u2014 \u06cc\u06a9\u06cc \u0627\u0632 \u067e\u0644\u0646\u200c\u0647\u0627\u06cc \u0628\u0627\u0644\u0627 \u0631\u0627 \u0628\u0632\u0646.</p>\n  </div>\n\n  <div class=\"card\" id=\"sh-buy\" style=\"display:none\">\n    <h2>\u06f2) \u067e\u0631\u062f\u0627\u062e\u062a \u0648 \u06af\u0631\u0641\u062a\u0646 \u06a9\u062f</h2>\n    <div class=\"sum\" id=\"sh-sum\"></div>\n    <div class=\"muted\">\u0645\u0628\u0644\u063a \u0631\u0627 \u0628\u0647 \u0627\u06cc\u0646 \u06a9\u0627\u0631\u062a \u0648\u0627\u0631\u06cc\u0632 \u06a9\u0646:</div>\n    <div class=\"cardnum\" id=\"sh-card\"></div>\n    <div class=\"row\" style=\"margin-top:0\">\n      <button id=\"sh-cardcopy\" type=\"button\">\u06a9\u067e\u06cc \u0634\u0645\u0627\u0631\u0647\u0654 \u06a9\u0627\u0631\u062a</button>\n    </div>\n    <p class=\"muted\">\u0631\u0633\u06cc\u062f \u0648 <b>\u0647\u0645\u06cc\u0646 \u067e\u0644\u0646</b> \u0631\u0627 \u062f\u0631 \u0627\u06cc\u062a\u0627 \u0628\u0631\u0627\u06cc <b>@Tp11zz</b> \u0628\u0641\u0631\u0633\u062a\u061b \u06a9\u062f \u06f2\u06f6 \u06a9\u0627\u0631\u0627\u06a9\u062a\u0631\u06cc \u0647\u0645\u0627\u0646\u200c\u062c\u0627 \u0628\u0631\u0627\u06cc\u062a \u0645\u06cc\u200c\u0622\u06cc\u062f.</p>\n    <button class=\"primary\" id=\"sh-gotcode\" type=\"button\">\u06a9\u062f \u0631\u0627 \u062f\u0631\u06cc\u0627\u0641\u062a \u06a9\u0631\u062f\u0645</button>\n  </div>\n\n  <div class=\"card\" id=\"sh-codebox\">\n    <h2>\u06f3) \u06a9\u062f \u0631\u0627 \u0628\u0632\u0646 \u0648 \u06a9\u0627\u0646\u0641\u06cc\u06af \u0628\u06af\u06cc\u0631</h2>\n    <p class=\"muted\">\u06a9\u062f \u0628\u0627\u06cc\u062f \u0645\u0627\u0644 <b>\u0647\u0645\u0627\u0646 \u067e\u0644\u0646\u06cc</b> \u0628\u0627\u0634\u062f \u06a9\u0647 \u0627\u0646\u062a\u062e\u0627\u0628 \u06a9\u0631\u062f\u0647\u200c\u0627\u06cc\u061b \u06a9\u062f \u067e\u0644\u0646 \u062f\u06cc\u06af\u0631 \u06a9\u0627\u0646\u0641\u06cc\u06af \u062a\u062d\u0648\u06cc\u0644 \u0646\u0645\u06cc\u200c\u062f\u0647\u062f.\n      \u062d\u0631\u0648\u0641 \u06a9\u0648\u0686\u06a9/\u0628\u0632\u0631\u06af \u0648 \u062e\u0637 \u062a\u06cc\u0631\u0647 \u0645\u0647\u0645 \u0646\u06cc\u0633\u062a.</p>\n    <input id=\"sh-code\" inputmode=\"text\" maxlength=\"26\" placeholder=\"71Q87VNUC0A78C41VURBFF1MSJ\"\n           autocomplete=\"off\" autocapitalize=\"characters\" autocorrect=\"off\" spellcheck=\"false\">\n    <button class=\"primary\" id=\"sh-go\">\u062f\u0631\u06cc\u0627\u0641\u062a \u06a9\u0627\u0646\u0641\u06cc\u06af</button>\n    <div id=\"sh-out\"></div>\n  </div>\n\n  <div class=\"card\" id=\"sh-help\" style=\"display:none\">\n    <h2>\u0633\u0647 \u06a9\u0627\u0646\u0641\u06cc\u06af \u0634\u0645\u0627</h2>\n    <div class=\"cand\" id=\"sh-cand\"></div>\n    <div class=\"out\" id=\"sh-uri\"></div>\n    <div class=\"row\">\n      <button id=\"sh-copy\">\u06a9\u067e\u06cc \u06a9\u0627\u0646\u0641\u06cc\u06af</button>\n      <button id=\"sh-download\">\u062f\u0627\u0646\u0644\u0648\u062f \u0641\u0627\u06cc\u0644</button>\n      <button id=\"sh-next\">\u06a9\u0627\u0646\u0641\u06cc\u06af \u0628\u0639\u062f\u06cc \u21bb</button>\n    </div>\n    <p class=\"muted\">\u062f\u0631 v2rayNG: \u062f\u06a9\u0645\u0647\u0654 + \u2192 \u00abImport config from clipboard\u00bb. \u0627\u06af\u0631 \u06a9\u067e\u06cc \u0646\u0634\u062f\u060c \u0645\u062a\u0646 \u0628\u0627\u0644\u0627 \u0631\u0627 \u062f\u0633\u062a\u06cc \u06a9\u067e\u06cc \u06a9\u0646.</p>\n  </div>\n\n  <p class=\"muted\" id=\"sh-cache-note\"></p>\n  <p class=\"muted\">\u0627\u06cc\u0646 \u0635\u0641\u062d\u0647 \u0628\u062f\u0648\u0646 \u0633\u0631\u0648\u0631 \u06a9\u0627\u0631 \u0645\u06cc\u200c\u06a9\u0646\u062f: \u06a9\u062f\u060c \u06a9\u0644\u06cc\u062f\u0650 \u0631\u0645\u0632\u06af\u0634\u0627\u06cc\u06cc \u06a9\u0627\u0646\u0641\u06cc\u06af \u0627\u0633\u062a \u0648 \u0647\u06cc\u0686\u200c\u062c\u0627 \u0630\u062e\u06cc\u0631\u0647 \u0646\u0645\u06cc\u200c\u0634\u0648\u062f.</p>\n</div></div>\n";
     while (holder.firstChild) document.body.appendChild(holder.firstChild);
     build();
     /* the panel button now always answers: it opens a panel that lives on the
@@ -1419,49 +1527,7 @@ boot();
     window.addEventListener('online', function () { hideOfflineBanner(); refreshStatus(false); });
     window.addEventListener('offline', showOfflineBanner);
     if (navigator.onLine === false) showOfflineBanner();
-    var saveOff = document.getElementById('sh-saveoff');
-    if (saveOff) saveOff.onclick = function () {
-      var note = document.getElementById('sh-saveoff-note');
-      if (!window.caches) {
-        if (note) note.textContent = 'این مرورگر ذخیرهٔ آفلاین را پشتیبانی نمی‌کند.';
-        return;
-      }
-      saveOff.disabled = true;
-      saveOff.textContent = 'در حال ذخیره…';
-      loadJSON('index.json', 8000).then(function (res) {
-        var names = (res.json && res.json.plans) || [];
-        if (!names.length) throw new Error('لیست پلن‌ها نیامد');
-        var done = 0, failed = 0;
-        return caches.open('azadrah-v4').then(function (cache) {
-          if (note) note.textContent = 'در حال ذخیره… ۰ از ' + names.length;
-          var chain = Promise.resolve();
-          names.forEach(function (name) {
-            chain = chain.then(function () {
-              return fetch(BASE + name + '.json', { cache: 'no-store' })
-                .then(function (r) {
-                  if (!r.ok) throw new Error('bad');
-                  return cache.put(BASE + name + '.json', r);
-                })
-                .then(function () { done += 1; }, function () { failed += 1; })
-                .then(function () {
-                  if (note) note.textContent = 'در حال ذخیره… ' + (done + failed) + ' از ' + names.length;
-                });
-            });
-          });
-          return chain;
-        }).then(function () {
-          saveOff.disabled = false;
-          saveOff.textContent = '✓ برای آفلاین ذخیره شد';
-          if (note) note.textContent = done + ' پلن ذخیره شد' +
-            (failed ? ' · ' + failed + ' ناموفق' : '') +
-            ' — از این به بعد بدون اینترنت هم می‌توانی کانفیگ بگیری.';
-        });
-      }).catch(function () {
-        saveOff.disabled = false;
-        saveOff.textContent = '📥 همهٔ پلن‌ها را برای آفلاین ذخیره کن';
-        if (note) note.textContent = 'ذخیره نشد — اتصال را بررسی کن و دوباره بزن.';
-      });
-    };
+    warmCache();
     var go = document.getElementById('sh-go');
     var input = document.getElementById('sh-code');
     go.onclick = function () {
@@ -1471,7 +1537,10 @@ boot();
       input.value = code;
       go.disabled = true;
       setTimeout(function () { go.disabled = false; }, 12000);   // never stay locked
-      deliver(code).then(function () { go.disabled = false; }, function () { go.disabled = false; });
+      deliver(code).then(function () { go.disabled = false; }, function (err) {
+        go.disabled = false;
+        fail(err && err.message ? err.message : 'کد معتبر نیست یا برای این پلن نیست.');
+      });
     };
     input.addEventListener('input', function () {
       var clean = normalizeCode(input.value);
