@@ -126,7 +126,7 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", default=str(ROOT / "docs" / "deliver"))
     parser.add_argument("--budget", type=int, default=900)
-    parser.add_argument("--per-plan", type=int, default=200)
+    parser.add_argument("--per-plan", type=int, default=400)
     args = parser.parse_args()
 
     key_text = os.getenv("AZD_CODES_KEY", "").strip()
