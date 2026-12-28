@@ -87,7 +87,7 @@ async def probe(uri: str, timeout: float = 4.0) -> float | None:
         return None
 
 
-async def filter_healthy(candidates: list[str], budget: int) -> list[str]:
+async def filter_healthy(candidates: list[str], budget: int) -> list[tuple[str, float]]:
     healthy: list[tuple[float, str]] = []
     batch = 150
     for start in range(0, min(len(candidates), budget), batch):
@@ -101,7 +101,7 @@ async def filter_healthy(candidates: list[str], budget: int) -> list[str]:
     healthy.sort(key=lambda item: item[0])          # fastest (strongest) first
     if healthy:
         print(f"fastest: {healthy[0][0]:.0f}ms · slowest kept: {healthy[-1][0]:.0f}ms", flush=True)
-    return [uri for _, uri in healthy]
+    return [(uri, ms) for ms, uri in healthy]
 
 
 def decrypt_codes(key_text: str) -> dict[str, list[str]]:
@@ -162,11 +162,13 @@ def main() -> int:
     for rank, plan in enumerate(plan_names):
         entries: dict[str, str] = {}
         for code in codes[plan][:args.per_plan]:
-            picks = [healthy[(cursor + offset) % len(healthy)] for offset in (0, 977, 1954)]
+            chosen = [healthy[(cursor + offset) % len(healthy)] for offset in (0, 977, 1954)]
             cursor += 1
             nonce = os.urandom(12)
             blob = AESGCM(derive(code, plan)).encrypt(
-                nonce, json.dumps({"c": picks, "at": int(time.time())},
+                nonce, json.dumps({"c": [u for u, _ in chosen],
+                                   "p": [round(ms) for _, ms in chosen],
+                                   "at": int(time.time())},
                                   ensure_ascii=False).encode(), plan.encode())
             entries[code_key(code)] = base64.b64encode(nonce + blob).decode()
             index[code_key(code)] = rank
