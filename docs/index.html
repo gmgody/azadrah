@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>آزادراه — فروشگاه اشتراک</title>
+<style>
+:root{--bg:#070b12;--card:#0f1520;--line:#243044;--ink:#e9eef7;--muted:#93a4bd;
+--ok:#4de2b1;--warn:#ffd479;--accent:#6aa9ff}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(1200px 600px at 80% -10%,#11273a 0%,var(--bg) 62%);
+color:var(--ink);font-family:Vazirmatn,"Segoe UI",Tahoma,system-ui,sans-serif;line-height:1.9}
+main{max-width:760px;margin:0 auto;padding:26px 16px 60px}
+header{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.logo{width:38px;height:38px;border-radius:12px;background:linear-gradient(145deg,#4de2b1,#2f8fdd);
+display:grid;place-items:center;font-weight:800;color:#04231b}
+h1{font-size:22px;margin:0}
+.sub{color:var(--muted);font-size:13.5px;margin:2px 0 20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin:14px 0}
+h2{font-size:16px;margin:0 0 10px}
+.go{display:block;text-align:center;text-decoration:none;border-radius:13px;padding:14px;
+font-weight:800;font-size:16px;background:linear-gradient(180deg,#4de2b1,#2fbf95);color:#04231b;
+margin:10px 0}
+.go.wait{background:#1b2739;color:var(--muted)}
+.alt{display:inline-block;margin-inline-end:8px;background:#16202f;border:1px solid var(--line);
+color:var(--accent);text-decoration:none;border-radius:10px;padding:7px 11px;font-size:13px}
+ul,ol{padding-inline-start:20px;color:var(--muted);font-size:14px;margin:8px 0}
+li{margin:4px 0}
+li a{color:var(--accent);word-break:break-all}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right}
+th{color:var(--muted);font-weight:600;font-size:12.5px}
+.num{font-variant-numeric:tabular-nums;direction:ltr;text-align:left}
+.muted{color:var(--muted)}
+.card-num{display:inline-block;direction:ltr;font-size:19px;letter-spacing:.06em;
+font-variant-numeric:tabular-nums;color:var(--ok);background:rgba(77,226,177,.08);
+border:1px solid rgba(77,226,177,.3);border-radius:10px;padding:7px 12px;margin:6px 0}
+.state{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--muted);flex-wrap:wrap}
+.dot{width:9px;height:9px;border-radius:50%;background:#3a4a63;display:inline-block}
+.dot.ok{background:var(--ok)}
+.dot.bad{background:#ff6b6b}
+.limits{border-color:rgba(255,212,121,.35);background:rgba(255,212,121,.07);color:#f0d9a3;font-size:13px}
+footer{color:var(--muted);font-size:12px;text-align:center;margin-top:24px}
+.badge{display:inline-block;font-size:11px;color:var(--muted);border:1px solid var(--line);
+border-radius:999px;padding:2px 9px;margin-inline-start:6px}
+@media(max-width:420px){h1{font-size:19px}table{font-size:12.5px}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="logo">آ</div>
+    <div><h1>آزادراه</h1>
+      <div class="sub">اشتراک پرسرعت · کد یک‌بارمصرف · تحویل خودکار کانفیگ</div></div>
+  </header>
+
+  <div class="card" id="online-card">
+    <h2>ورود به فروشگاه</h2>
+    <a id="enter" class="go wait" href="https://5574e5a97ce9ec.app.lhr.life" rel="noopener">
+      در حال پیدا کردن سریع‌ترین آدرس زنده…
+    </a>
+    <div class="state" id="state">
+      <span class="dot" id="dot"></span><span id="say">بررسی آدرس‌ها…</span>
+      <button id="again" class="alt" type="button">بررسی مجدد</button>
+    </div>
+    <p class="muted" style="font-size:13px;margin:10px 0 0">
+      اگر «Error 1033» دیدی یعنی آن آدرس همان لحظه عوض شده — همین دکمه همیشه
+      یکی از آدرس‌های سالم را باز می‌کند.
+    </p>
+  </div>
+  
+
+  <div class="card">
+    <h2>تعرفه‌ها (تومان)</h2>
+    <table>
+      <thead><tr><th>حجم</th><th>مدت</th><th class="num">قیمت</th><th class="num">هر گیگ</th></tr></thead>
+      <tbody>
+<tr><td>2 گیگ</td><td>1 روز</td><td class="num">500٬000</td><td class="num muted">250٬000</td></tr>
+<tr><td>2 گیگ</td><td>7 روز</td><td class="num">990٬000</td><td class="num muted">495٬000</td></tr>
+<tr><td>2 گیگ</td><td>15 روز</td><td class="num">1٬290٬000</td><td class="num muted">645٬000</td></tr>
+<tr><td>2 گیگ</td><td>30 روز</td><td class="num">1٬640٬000</td><td class="num muted">820٬000</td></tr>
+<tr><td>5 گیگ</td><td>1 روز</td><td class="num">830٬000</td><td class="num muted">166٬000</td></tr>
+<tr><td>5 گیگ</td><td>7 روز</td><td class="num">1٬640٬000</td><td class="num muted">328٬000</td></tr>
+<tr><td>5 گیگ</td><td>15 روز</td><td class="num">2٬140٬000</td><td class="num muted">428٬000</td></tr>
+<tr><td>5 گیگ</td><td>30 روز</td><td class="num">2٬720٬000</td><td class="num muted">544٬000</td></tr>
+<tr><td>10 گیگ</td><td>1 روز</td><td class="num">1٬210٬000</td><td class="num muted">121٬000</td></tr>
+<tr><td>10 گیگ</td><td>7 روز</td><td class="num">2٬390٬000</td><td class="num muted">239٬000</td></tr>
+<tr><td>10 گیگ</td><td>15 روز</td><td class="num">3٬130٬000</td><td class="num muted">313٬000</td></tr>
+<tr><td>10 گیگ</td><td>30 روز</td><td class="num">3٬980٬000</td><td class="num muted">398٬000</td></tr>
+<tr><td>20 گیگ</td><td>1 روز</td><td class="num">1٬770٬000</td><td class="num muted">88٬500</td></tr>
+<tr><td>20 گیگ</td><td>7 روز</td><td class="num">3٬510٬000</td><td class="num muted">175٬500</td></tr>
+<tr><td>20 گیگ</td><td>15 روز</td><td class="num">4٬580٬000</td><td class="num muted">229٬000</td></tr>
+<tr><td>20 گیگ</td><td>30 روز</td><td class="num">5٬830٬000</td><td class="num muted">291٬500</td></tr>
+<tr><td>30 گیگ</td><td>1 روز</td><td class="num">2٬220٬000</td><td class="num muted">74٬000</td></tr>
+<tr><td>30 گیگ</td><td>7 روز</td><td class="num">4٬380٬000</td><td class="num muted">146٬000</td></tr>
+<tr><td>30 گیگ</td><td>15 روز</td><td class="num">5٬720٬000</td><td class="num muted">190٬666</td></tr>
+<tr><td>30 گیگ</td><td>30 روز</td><td class="num">7٬290٬000</td><td class="num muted">243٬000</td></tr>
+<tr><td>50 گیگ</td><td>1 روز</td><td class="num">2٬940٬000</td><td class="num muted">58٬800</td></tr>
+<tr><td>50 گیگ</td><td>7 روز</td><td class="num">5٬800٬000</td><td class="num muted">116٬000</td></tr>
+<tr><td>50 گیگ</td><td>15 روز</td><td class="num">7٬580٬000</td><td class="num muted">151٬600</td></tr>
+<tr><td>50 گیگ</td><td>30 روز</td><td class="num">9٬660٬000</td><td class="num muted">193٬200</td></tr>
+<tr><td>100 گیگ</td><td>1 روز</td><td class="num">4٬300٬000</td><td class="num muted">43٬000</td></tr>
+<tr><td>100 گیگ</td><td>7 روز</td><td class="num">8٬500٬000</td><td class="num muted">85٬000</td></tr>
+<tr><td>100 گیگ</td><td>15 روز</td><td class="num">11٬090٬000</td><td class="num muted">110٬900</td></tr>
+<tr><td>100 گیگ</td><td>30 روز</td><td class="num">14٬140٬000</td><td class="num muted">141٬400</td></tr>
+      </tbody>
+    </table>
+    <p class="muted" style="font-size:12.5px;margin:8px 0 0">۲۸ ترکیب ۲ تا ۱۰۰ گیگ و ۱ تا ۳۰ روز.</p>
+  </div>
+
+  <div class="card">
+    <h2>چطور بخرم؟</h2>
+    <ol>
+      <li>وارد فروشگاه شو و ثبت‌نام کن — بدون ایمیل و بدون شماره، یک حساب برای هر دستگاه.</li>
+      <li>حجم و مدت را انتخاب کن و مبلغ را به این کارت واریز کن:
+        <div class="card-num">6037991928521081</div></li>
+      <li>رسید و شمارهٔ سفارش را در ایتا <b>@Tp11zz</b> بفرست و کد ۱۱ رقمی بگیر.</li>
+      <li>کد را در کارت سفارش بزن؛ کانفیگ همان لحظه تحویل داده می‌شود — کپی کن و در v2rayNG وارد کن.</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h2>آدرس‌های زنده (ذخیرهٔ این صفحه کافی است)</h2>
+    <ul>
+<li><a href="https://5574e5a97ce9ec.app.lhr.life" rel="noopener" dir="ltr">https://5574e5a97ce9ec.app.lhr.life</a></li>
+<li><a href="https://fknwz-34-127-70-208.run.pinggy-free.link" rel="noopener" dir="ltr">https://fknwz-34-127-70-208.run.pinggy-free.link</a></li>
+    </ul>
+    <p class="muted" style="font-size:12.5px;margin:8px 0 0">آخرین به‌روزرسانی این صفحه: 2026-12-28 13:14 (UTC)</p>
+  </div>
+
+  <div class="card limits">
+    <b>صادقانه:</b> هیچ سرویس رایگانی «همیشه بدون خطا» را تضمین نمی‌کند. این صفحه آدرس‌های
+    سالمِ همان لحظه را نشان می‌دهد و خودکار به‌روز می‌شود؛ ولی اگر همهٔ آدرس‌ها خواب بودند،
+    کد و پشتیبانی از راه ایتا در دسترس است. تحویل کانفیگ فقط بعد از تست واقعی اتصال انجام می‌شود.
+  </div>
+
+  <footer>آزادراه · پیکربندی خودکار · 2026-12-28 13:14</footer>
+</main>
+<script>
+(function () {
+  var candidates = ["https://5574e5a97ce9ec.app.lhr.life", "https://fknwz-34-127-70-208.run.pinggy-free.link"];
+  var enter = document.getElementById('enter');
+  var dot = document.getElementById('dot');
+  var say = document.getElementById('say');
+
+  function probe(url, ms) {
+    var ctrl = ('AbortController' in window) ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, ms);
+    return fetch(url + '/api/health?cb=' + Date.now(), {
+      mode: 'no-cors', cache: 'no-store',
+      signal: ctrl ? ctrl.signal : undefined
+    }).then(function () { clearTimeout(timer); return url; })
+      .catch(function () { clearTimeout(timer); return null; });
+  }
+
+  function check() {
+    if (!candidates.length) {
+      enter.className = 'go wait';
+      enter.textContent = 'آدرس زنده‌ای پیدا نشد — چند دقیقه بعد دوباره امتحان کن';
+      say.textContent = 'به ایتا پیام بده تا آدرس تازه بگیر';
+      return;
+    }
+    enter.className = 'go wait';
+    enter.textContent = 'در حال آزمودن ' + candidates.length + ' آدرس…';
+    say.textContent = 'هر آدرس حداکثر ۵ ثانیه آزموده می‌شود';
+    var done = false;
+    candidates.forEach(function (url) {
+      probe(url, 5000).then(function (ok) {
+        if (done || !ok) return;
+        done = true;
+        enter.className = 'go';
+        enter.href = ok;
+        enter.textContent = 'ورود به فروشگاه';
+        dot.className = 'dot ok';
+        say.textContent = 'یک آدرس سالم پیدا شد';
+      });
+    });
+    setTimeout(function () {
+      if (done) return;
+      enter.className = 'go';
+      enter.href = candidates[0];
+      enter.textContent = 'تلاش برای ورود ( ممکن است آدرس تازه عوض شده باشد )';
+      dot.className = 'dot bad';
+      say.textContent = 'هیچ آدرسی جواب نداد؛ آدرس تازه در ایتا @Tp11zz';
+    }, 6500);
+  }
+
+  var offline = false;
+  if (offline) {
+    document.getElementById('online-card').style.display = 'none';
+  } else {
+    document.getElementById('again').addEventListener('click', check);
+    check();
+  }
+})();
+</script>
+</body>
+</html>
