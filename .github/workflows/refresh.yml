@@ -99,15 +99,21 @@ jobs:
           python - <<'PY'
           import os, time
           start = int(os.environ.get('START') or time.time())
-          wait = 14 * 60 - (time.time() - start)
+          wait = 13 * 60 - (time.time() - start)      # 13 min, leaving slack for the run itself
           if wait > 0:
-              print('sleeping %d s before dispatching the next run' % wait)
-              time.sleep(min(wait, 1500))
+              print('sleeping %d s before dispatching the next run' % wait, flush=True)
+              time.sleep(min(wait, 1200))
           PY
-          curl -sf -X POST \
-            -H "Authorization: token $DISPATCH_TOKEN" \
-            -H "Accept: application/vnd.github+json" \
-            "https://api.github.com/repos/$REPO/actions/workflows/refresh.yml/dispatches" \
-            -d '{"ref":"main"}' \
-            && echo "next refresh dispatched" \
-            || echo "dispatch failed — cron will pick it up"
+          for attempt in 1 2 3; do
+            if curl -sf --max-time 40 --retry 1 -X POST \
+                 -H "Authorization: token $DISPATCH_TOKEN" \
+                 -H "Accept: application/vnd.github+json" \
+                 "https://api.github.com/repos/$REPO/actions/workflows/refresh.yml/dispatches" \
+                 -d '{"ref":"main"}'; then
+              echo "next refresh dispatched (attempt $attempt)"
+              exit 0
+            fi
+            echo "dispatch attempt $attempt failed"
+            sleep 20
+          done
+          echo "dispatch failed — cron will pick it up"
