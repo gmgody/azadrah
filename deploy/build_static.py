@@ -607,7 +607,12 @@ SHOP_JS = """
                       'کد پلن (برای ایتا): <b>' + (p.plan_code || '') + '</b>';
     }
     var buy = document.getElementById('sh-buy');
-    if (buy) buy.style.display = 'block';
+    if (buy) {
+      buy.style.display = 'block';
+      setTimeout(function () {
+        buy.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 80);
+    }
     var got = document.getElementById('sh-gotcode');
     if (got) got.onclick = function () {
       var box = document.getElementById('sh-codebox');
@@ -684,8 +689,9 @@ SHOP_JS = """
           if (rank === undefined) throw new Error('کد پیدا نشد');
           var plan = index.plans[rank];
           if (chosen && plan !== chosen.plan_code) {
-            throw new Error('این کد مال پلن «' + plan + '» است، ولی پلن انتخابی شما «' +
-                            planLabel(chosen) + '» است — برای همین کانفیگی تحویل داده نشد. ' +
+            /* never say which plan the code belongs to: that would let anyone
+               probe codes to learn other plans' inventory */
+            throw new Error('این کد با پلن انتخاب‌شده هم‌خوانی ندارد — کانفیگی تحویل داده نشد. ' +
                             'کدِ همین پلن را از ایتا بگیر یا پلن را عوض کن.');
           }
           return loadJSON(plan + '.json', 12000)
