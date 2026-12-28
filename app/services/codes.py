@@ -26,6 +26,13 @@ from ..security import code_hash
 
 PERSIAN_DIGITS = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
 
+# ---------------------------------------------------------------- new format
+# 26 characters, letters and digits: 25 random symbols + 1 check symbol.
+# I, L and O are left out so nothing can be misread; the normaliser maps the
+# look-alikes back (O->0, I/L->1), so a buyer typing from a screenshot still wins.
+ALPHABET = "0123456789ABCDEFGHJKMNPQRSTUVWXYZ"     # 33 symbols
+CODE26_LEN = 26
+
 
 def normalize(code: str) -> str:
     """Accept Persian digits, spaces and dashes; return the bare 11 digits."""
@@ -49,6 +56,32 @@ def is_valid(code: str) -> bool:
     if len(digits) != 11:
         return False
     return luhn_digit(digits[:10]) == int(digits[10])
+
+
+def normalize26(raw: str) -> str:
+    """Upper-case, drop separators, repair the look-alike letters."""
+    text = "".join(ch for ch in (raw or "").upper().translate(PERSIAN_DIGITS)
+                   if ch.isalnum())
+    return text.translate(str.maketrans({"O": "0", "I": "1", "L": "1"}))
+
+
+def check26(body: str) -> str:
+    total = sum((index + 1) * ALPHABET.index(ch) for index, ch in enumerate(body))
+    return ALPHABET[total % len(ALPHABET)]
+
+
+def build26() -> str:
+    """A fresh 26-character code (25 random symbols + check symbol)."""
+    import secrets
+    body = "".join(secrets.choice(ALPHABET) for _ in range(CODE26_LEN - 1))
+    return body + check26(body)
+
+
+def is_valid26(raw: str) -> bool:
+    code = normalize26(raw)
+    if len(code) != CODE26_LEN or any(ch not in ALPHABET for ch in code):
+        return False
+    return check26(code[:-1]) == code[-1]
 
 
 def build(batch: str, serial: int) -> str:
