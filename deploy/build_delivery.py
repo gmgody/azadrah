@@ -61,7 +61,7 @@ def read_codes() -> dict[str, list[str]]:
     return out
 
 
-def healthy_pool(db_path: pathlib.Path) -> list[str]:
+def healthy_pool(db_path: pathlib.Path) -> list[tuple[str, int]]:
     if not db_path.exists():
         return []
     conn = sqlite3.connect(db_path)
@@ -72,10 +72,11 @@ def healthy_pool(db_path: pathlib.Path) -> list[str]:
     finally:
         conn.close()
     seen, pool = set(), []
-    for (uri,) in rows:
+    for uri in rows:
+        uri = uri[0]
         if uri and uri not in seen:
             seen.add(uri)
-            pool.append(uri)
+            pool.append((uri, 180))          # the live refresher fills in real ms
     return pool
 
 
@@ -102,12 +103,13 @@ def main() -> int:
     for plan_rank, plan in enumerate(plan_names):
         entries: dict[str, str] = {}
         for code in codes[plan][:args.per_plan]:
-            picks = [pool[(cursor + offset) % len(pool)] for offset in (0, 977, 1954)]
+            chosen = [pool[(cursor + offset) % len(pool)] for offset in (0, 977, 1954)]
             cursor += 1
             key = derive(code, plan)
             nonce = os.urandom(12)
             blob = AESGCM(key).encrypt(nonce, json.dumps(
-                {"c": picks, "at": int(time.time())},
+                {"c": [u for u, _ in chosen], "p": [ms for _, ms in chosen],
+                 "at": int(time.time())},
                 ensure_ascii=False).encode(), plan.encode())
             entries[code_key(code)] = base64.b64encode(nonce + blob).decode()
             index[code_key(code)] = plan_rank
