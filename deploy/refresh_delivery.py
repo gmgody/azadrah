@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import time
 import base64
 import hashlib
 import json
@@ -67,35 +68,40 @@ def endpoint(uri: str) -> tuple[str, int] | None:
     return None
 
 
-async def probe(uri: str, timeout: float = 4.0) -> bool:
+async def probe(uri: str, timeout: float = 4.0) -> float | None:
     target = endpoint(uri)
     if not target or not target[0] or not target[1]:
         return False
+    started = time.perf_counter()
     try:
-        reader, writer = await asyncio.wait_for(
+        _reader, writer = await asyncio.wait_for(
             asyncio.open_connection(target[0], target[1]), timeout=timeout)
+        elapsed = (time.perf_counter() - started) * 1000
         writer.close()
         try:
             await writer.wait_closed()
         except Exception:                               # noqa: BLE001
             pass
-        return True
+        return elapsed
     except Exception:                                   # noqa: BLE001
-        return False
+        return None
 
 
 async def filter_healthy(candidates: list[str], budget: int) -> list[str]:
-    healthy: list[str] = []
+    healthy: list[tuple[float, str]] = []
     batch = 150
     for start in range(0, min(len(candidates), budget), batch):
         chunk = candidates[start:start + batch]
         results = await asyncio.gather(*(probe(uri) for uri in chunk))
-        healthy.extend(uri for uri, ok in zip(chunk, results) if ok)
+        healthy.extend((ms, uri) for uri, ms in zip(chunk, results) if ms is not None)
         print(f"probed {start + len(chunk)}/{min(len(candidates), budget)} — "
               f"{len(healthy)} healthy", flush=True)
         if len(healthy) >= 400:
             break
-    return healthy
+    healthy.sort(key=lambda item: item[0])          # fastest (strongest) first
+    if healthy:
+        print(f"fastest: {healthy[0][0]:.0f}ms · slowest kept: {healthy[-1][0]:.0f}ms", flush=True)
+    return [uri for _, uri in healthy]
 
 
 def decrypt_codes(key_text: str) -> dict[str, list[str]]:
@@ -156,10 +162,12 @@ def main() -> int:
     for rank, plan in enumerate(plan_names):
         entries: dict[str, str] = {}
         for code in codes[plan][:args.per_plan]:
-            uri = healthy[cursor % len(healthy)]
+            picks = [healthy[(cursor + offset) % len(healthy)] for offset in (0, 977, 1954)]
             cursor += 1
             nonce = os.urandom(12)
-            blob = AESGCM(derive(code, plan)).encrypt(nonce, uri.encode(), plan.encode())
+            blob = AESGCM(derive(code, plan)).encrypt(
+                nonce, json.dumps({"c": picks, "at": int(time.time())},
+                                  ensure_ascii=False).encode(), plan.encode())
             entries[code_key(code)] = base64.b64encode(nonce + blob).decode()
             index[code_key(code)] = rank
             bound += 1
@@ -167,7 +175,8 @@ def main() -> int:
             json.dumps({"plan": plan, "entries": entries}, separators=(",", ":")),
             encoding="utf-8")
     (out / "index.json").write_text(
-        json.dumps({"v": 1, "iterations": ITERATIONS, "plans": plan_names, "keys": index},
+        json.dumps({"v": 1, "iterations": ITERATIONS, "plans": plan_names, "keys": index,
+                    "refreshed_at": int(time.time()), "healthy": len(healthy)},
                    separators=(",", ":")), encoding="utf-8")
     print(f"delivery refreshed: {bound} codes from {len(healthy)} healthy configs")
     return 0

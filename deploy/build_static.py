@@ -43,12 +43,23 @@ window.__AZD_CARD__ = %(card)s;
   function store(k, v) { try { if (v) localStorage.setItem(k, v); } catch (e) {} }
   function read(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
 
+  function apiWorks(url, ms) {
+    var ctrl = ('AbortController' in window) ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, ms);
+    return fetch(url + '/api/bootstrap?cb=' + Date.now(), {
+      mode: 'cors', cache: 'no-store', signal: ctrl ? ctrl.signal : undefined
+    }).then(function (r) { clearTimeout(timer); return r.ok ? url : null; })
+      .catch(function () { clearTimeout(timer); return null; });
+  }
+
   function probe(url, ms) {
     var ctrl = ('AbortController' in window) ? new AbortController() : null;
     var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, ms);
+    /* an opaque request cannot read the body, but it does tell us the host
+       answered — and it keeps the console free of CORS noise */
     return fetch(url + '/api/health?cb=' + Date.now(), {
-      mode: 'cors', cache: 'no-store', signal: ctrl ? ctrl.signal : undefined
-    }).then(function (r) { clearTimeout(timer); return r.ok ? url : null; })
+      mode: 'no-cors', cache: 'no-store', signal: ctrl ? ctrl.signal : undefined
+    }).then(function () { clearTimeout(timer); return apiWorks(url, 4000); })
       .catch(function () { clearTimeout(timer); return null; });
   }
 
@@ -107,8 +118,11 @@ window.__AZD_CARD__ = %(card)s;
     });
   };
 
-  if (navigator.serviceWorker) {
-    navigator.serviceWorker.register = function () { return Promise.resolve(null); };
+  function registerWorker() {
+    if (!('serviceWorker' in navigator)) return;
+    if (location.protocol !== 'https:' && location.hostname !== '127.0.0.1'
+        && location.hostname !== 'localhost') return;
+    navigator.serviceWorker.register('sw.js').catch(function () {});
   }
 
   function fallback() {
@@ -133,16 +147,21 @@ window.__AZD_CARD__ = %(card)s;
     btn.onclick = function () { location.reload(); };
   }
 
-  window.addEventListener('load', function () {
-    setTimeout(function () {
-      if (!base) {
-        /* No backend answered: the shop itself keeps working — plans, the card,
-           and code-to-config delivery are all local. Nothing says "unavailable". */
-        if (window.__AZD_SHOW_SHOP__) window.__AZD_SHOW_SHOP__();
-        else fallback();
-      }
-    }, 8200);
-  });
+  function showShop() {
+    /* The shop never waits for a server: plans, the card and code→config
+       delivery are all local, so this is the first paint, always. */
+    document.body.classList.add('azd-shop-mode');
+    if (window.__AZD_SHOW_SHOP__) window.__AZD_SHOW_SHOP__();
+    else fallback();
+    registerWorker();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', showShop);
+  } else {
+    showShop();
+  }
+  window.__AZD_SHOW_SHOP_ON_DEMAND__ = showShop;
 })();
 </script>
 """
@@ -209,10 +228,30 @@ max-height:150px;overflow:auto;margin:8px 0}
 #azd-shop .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 #azd-shop .row button{flex:1 1 120px;border:1px solid #243044;background:#16202f;color:#cfe3ff;
 border-radius:10px;padding:10px;cursor:pointer;font-size:13px}
+#azd-shop .statusstrip{display:flex;align-items:center;gap:8px;font-size:12.5px;color:#93a4bd;
+background:#0d1622;border:1px solid #1d2839;border-radius:12px;padding:9px 12px;margin:0 0 14px}
+#azd-shop .statusstrip .dot{width:9px;height:9px;border-radius:50%;background:#3a4a63;flex:0 0 auto}
+#azd-shop .statusstrip .dot.ok{background:#4de2b1;box-shadow:0 0 10px #4de2b1}
+#azd-shop .badge{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;
+background:rgba(77,226,177,.12);color:#4de2b1;border:1px solid rgba(77,226,177,.35);margin-inline-start:6px}
+#azd-shop .cand{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:8px}
+#azd-shop .cand button{border:1px solid #243044;background:#16202f;color:#cfe3ff;border-radius:10px;
+padding:8px 11px;font-size:12.5px;cursor:pointer}
+#azd-shop .topline{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#azd-shop .ghostbtn{background:#16202f;border:1px solid #243044;color:#9fc4ff;border-radius:10px;
+padding:8px 12px;font-size:13px;cursor:pointer}
+body.azd-shop-mode > header.top, body.azd-shop-mode > main, body.azd-shop-mode > footer{display:none!important}
 </style>
 <div id="azd-shop"><div class="wrap">
-  <h1>آزادراه</h1>
+  <div class="topline">
+    <h1>آزادراه</h1>
+    <button id="sh-panel" class="ghostbtn" type="button">پنل کاربری</button>
+  </div>
   <div class="sub">خرید اشتراک · کد را از ایتا می‌گیری · کانفیگ همین‌جا تحویل داده می‌شود</div>
+
+  <div class="statusstrip" id="sh-status">
+    <span class="dot" id="sh-dot"></span><span id="sh-status-text">در حال خواندن وضعیت…</span>
+  </div>
 
   <div class="card">
     <h2>۱) پلن را انتخاب کن</h2>
@@ -240,7 +279,9 @@ border-radius:10px;padding:10px;cursor:pointer;font-size:13px}
     <div class="row">
       <button id="sh-copy">کپی کانفیگ</button>
       <button id="sh-download">دانلود فایل</button>
+      <button id="sh-next">کانفیگ بعدی ↻</button>
     </div>
+    <div class="cand" id="sh-cand"></div>
     <p class="muted">در v2rayNG: دکمهٔ + → «Import config from clipboard». اگر کپی نشد، متن بالا را دستی کپی کن.</p>
   </div>
 
@@ -290,6 +331,49 @@ SHOP_JS = """
     return out;
   }
 
+  function relTime(seconds) {
+    if (!seconds || seconds < 0) return 'همین حالا';
+    if (seconds < 120) return Math.round(seconds) + ' ثانیه پیش';
+    if (seconds < 7200) return Math.round(seconds / 60) + ' دقیقه پیش';
+    if (seconds < 172800) return Math.round(seconds / 3600) + ' ساعت پیش';
+    return Math.round(seconds / 86400) + ' روز پیش';
+  }
+
+  function renderStatus(index) {
+    var dot = document.getElementById('sh-dot');
+    var text = document.getElementById('sh-status-text');
+    if (!dot || !text) return;
+    var age = index && index.refreshed_at ? (Date.now() / 1000 - index.refreshed_at) : 0;
+    var healthy = (index && index.healthy) || 0;
+    if (healthy) {
+      dot.className = 'dot ok';
+      text.innerHTML = 'آخرین تست کانفیگ‌ها: <b>' + relTime(age) + '</b> · ' +
+                       '<b>' + healthy + '</b> کانفیگ سالم ذخیره‌شده (قابل استفادهٔ آفلاین)';
+    } else {
+      text.textContent = 'وضعیت کانفیگ‌ها در حال به‌روزرسانی است…';
+    }
+  }
+
+  var lastResult = null;
+
+  function showCandidate(i) {
+    if (!lastResult || !lastResult.list.length) return;
+    var item = lastResult.list[i % lastResult.list.length];
+    document.getElementById('sh-uri').textContent = item;
+    var box = document.getElementById('sh-cand');
+    box.innerHTML = lastResult.list.map(function (_, n) {
+      var active = (n === i % lastResult.list.length);
+      return '<button data-i="' + n + '"' + (active ? ' style="border-color:#4de2b1;color:#4de2b1"' : '') +
+             '>کانفیگ ' + (n + 1) + '</button>';
+    }).join('');
+    box.querySelectorAll('button').forEach(function (btn) {
+      btn.onclick = function () { showCandidate(parseInt(btn.dataset.i, 10)); };
+    });
+    document.getElementById('sh-next').onclick = function () {
+      showCandidate((i + 1) % lastResult.list.length);
+    };
+  }
+
   function fail(msg) {
     document.getElementById('sh-out').innerHTML = '<p class="bad">' + msg + '</p>';
   }
@@ -324,21 +408,33 @@ SHOP_JS = """
                   return crypto.subtle.decrypt(
                     { name: 'AES-GCM', iv: nonce, additionalData: enc.encode(plan) }, key, ct);
                 })
-                .then(function (plain) { return { uri: new TextDecoder().decode(plain), plan: plan }; });
+                .then(function (plain) {
+                  var text = new TextDecoder().decode(plain);
+                  var list = [text];
+                  if (text.charAt(0) === '{') {
+                    try {
+                      var parsed = JSON.parse(text);
+                      if (parsed && parsed.c) list = parsed.c;
+                    } catch (e) {}
+                  }
+                  return { list: list, plan: plan };
+                });
             });
         });
       })
       .then(function (result) {
-        out.innerHTML = '<p class="ok">کوپن معتبر — کانفیگ تحویل شد (' + result.plan + ')</p>';
+        lastResult = result;
+        out.innerHTML = '<p class="ok">کوپن معتبر — ' + result.list.length +
+          ' کانفیگ آمادهٔ استفاده (' + result.plan + ')</p>';
         document.getElementById('sh-help').style.display = 'block';
-        document.getElementById('sh-uri').textContent = result.uri;
+        showCandidate(0);
         document.getElementById('sh-copy').onclick = function () {
-          navigator.clipboard.writeText(result.uri).then(function () {
+          navigator.clipboard.writeText(document.getElementById('sh-uri').textContent).then(function () {
             document.getElementById('sh-copy').textContent = 'کپی شد ✓';
           });
         };
         document.getElementById('sh-download').onclick = function () {
-          var blob = new Blob([result.uri], { type: 'text/plain' });
+          var blob = new Blob([document.getElementById('sh-uri').textContent], { type: 'text/plain' });
           var a = document.createElement('a');
           a.href = URL.createObjectURL(blob); a.download = 'azadrah-' + result.plan + '.txt'; a.click();
         };
@@ -355,6 +451,24 @@ SHOP_JS = """
     holder.innerHTML = %(shop_html)s;
     while (holder.firstChild) document.body.appendChild(holder.firstChild);
     build();
+    var panel = document.getElementById('sh-panel');
+    if (panel) panel.onclick = function () {
+      panel.textContent = 'در حال بررسی…';
+      discover().then(function (found) {
+        if (found) { location.href = found; return; }
+        panel.textContent = 'پنل کاربری';
+        var out = document.getElementById('sh-out');
+        out.innerHTML = '<p class="muted">پنل موقتاً در دسترس نیست — ولی خرید و تحویل کد همین‌جا ' +
+                        'بدون هیچ مشکل کار می‌کند. برای پشتیبانی: ایتا @' + window.__AZD_EITAA__ + '</p>';
+      });
+    };
+    fetch(BASE + 'index.json', { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(renderStatus)
+      .catch(function () {
+        fetch(BASE + 'index.json', { cache: 'force-cache' })
+          .then(function (r) { return r.json(); }).then(renderStatus).catch(function () {});
+      });
     var go = document.getElementById('sh-go');
     var input = document.getElementById('sh-code');
     go.onclick = function () {
@@ -369,11 +483,58 @@ SHOP_JS = """
 </script>
 """
 
+SW = """/* آزادراه — offline-first: the shop opens even with no internet at all. */
+const CACHE = 'azadrah-v3';   /* bumped on every publish */
+const CORE = __CORE__;
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(CORE)).then(() => self.skipWaiting()));
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', (event) => {
+  const request = event.request;
+  if (request.method !== 'GET') return;
+  const url = new URL(request.url);
+
+  // plan files never change once published: cache them the first time they are used
+  if (url.pathname.indexOf('/deliver/') > -1 || url.pathname.endsWith('/index.html') ||
+      url.pathname.endsWith('/')) {
+    event.respondWith(
+      caches.match(request).then((hit) => hit || fetch(request).then((response) => {
+        const copy = response.clone();
+        caches.open(CACHE).then((cache) => cache.put(request, copy)).catch(() => {});
+        return response;
+      }).catch(() => caches.match('./index.html')))
+    );
+    return;
+  }
+
+  event.respondWith(
+    fetch(request).then((response) => {
+      const copy = response.clone();
+      caches.open(CACHE).then((cache) => cache.put(request, copy)).catch(() => {});
+      return response;
+    }).catch(() => caches.match(request))
+  );
+});
+"""
+
+
 def build() -> str:
     index = (STATIC / "index.html").read_text(encoding="utf-8")
     css = (STATIC / "styles.css").read_text(encoding="utf-8")
     js = (STATIC / "app.js").read_text(encoding="utf-8")
-    boot = BOOT % {"candidates": json.dumps(mirrors(), ensure_ascii=False),
+    # pinggy's free tier answers with an HTML interstitial, which shows up as a
+    # CORS error in the console — the panel is better off without it
+    usable = [m for m in mirrors() if "pinggy" not in m] or mirrors()
+    boot = BOOT % {"candidates": json.dumps(usable, ensure_ascii=False),
                    "eitaa": json.dumps(EITAA),
                    "plans": json.dumps(plans(), ensure_ascii=False),
                    "card": json.dumps(os.getenv("AZD_CARD_NUMBER", "6037991928521081"))}
@@ -403,6 +564,13 @@ def main() -> int:
     target = pathlib.Path(args.out)
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(page, encoding="utf-8")
+    plans_files = ["./", "./index.html", "./deliver/index.json"]
+    delivery_index = ROOT / "docs" / "deliver" / "index.json"
+    if delivery_index.exists():
+        data = json.loads(delivery_index.read_text(encoding="utf-8"))
+        plans_files += [f"./deliver/{name}.json" for name in data.get("plans", [])]
+    (target.parent / "sw.js").write_text(
+        SW.replace("__CORE__", json.dumps(plans_files)), encoding="utf-8")
     print(f"static bundle: {target} ({len(page) / 1024:.0f} KB, "
           f"{len(mirrors())} candidate address(es))")
     return 0

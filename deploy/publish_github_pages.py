@@ -163,6 +163,10 @@ def main() -> int:
     tok = token()
     if not tok:
         raise SystemExit("GITHUB_TOKEN (or ~/.github-token) is required")
+    worker = ROOT / "dist" / "sw.js"
+    if worker.exists():
+        put_file(tok, user, name, "docs/sw.js", worker.read_text(encoding="utf-8"),
+                 "service worker: offline-first")
     put_file(tok, user, name, "docs/index.html", page,
              f"فروشگاه آزادراه — {len(mirrors)} آدرس زنده")
     synced = sync_delivery(tok, user, name)

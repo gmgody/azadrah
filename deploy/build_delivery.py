@@ -18,6 +18,7 @@ import json
 import os
 import pathlib
 import sqlite3
+import time
 
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
@@ -90,11 +91,13 @@ def main() -> int:
     for plan_rank, plan in enumerate(plan_names):
         entries: dict[str, str] = {}
         for code in codes[plan][:args.per_plan]:
-            uri = pool[cursor % len(pool)]
+            picks = [pool[(cursor + offset) % len(pool)] for offset in (0, 977, 1954)]
             cursor += 1
             key = derive(code, plan)
             nonce = os.urandom(12)
-            blob = AESGCM(key).encrypt(nonce, uri.encode(), plan.encode())
+            blob = AESGCM(key).encrypt(nonce, json.dumps(
+                {"c": picks, "at": int(time.time())},
+                ensure_ascii=False).encode(), plan.encode())
             entries[code_key(code)] = base64.b64encode(nonce + blob).decode()
             index[code_key(code)] = plan_rank
             bound += 1
@@ -104,7 +107,8 @@ def main() -> int:
 
     (out / "index.json").write_text(
         json.dumps({"v": 1, "iterations": ITERATIONS, "plans": plan_names,
-                    "keys": index}, separators=(",", ":")), encoding="utf-8")
+                    "keys": index, "refreshed_at": int(time.time()),
+                    "healthy": len(pool)}, separators=(",", ":")), encoding="utf-8")
     total = sum(p.stat().st_size for p in out.glob("*.json"))
     print(f"delivery: {bound} codes bound to {len(pool)} healthy configs "
           f"({len(plan_names)} plans, {total / 1024:.0f} KB)")
