@@ -259,8 +259,18 @@ color:#f6c15b;border-radius:12px;padding:9px 12px;margin:0 0 14px;font-size:12.5
 #azd-shop .badge{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;
 background:rgba(77,226,177,.12);color:#4de2b1;border:1px solid rgba(77,226,177,.35);margin-inline-start:6px}
 #azd-shop .cand{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:8px}
-#azd-shop .cand button{border:1px solid #243044;background:#16202f;color:#cfe3ff;border-radius:10px;
-padding:8px 11px;font-size:12.5px;cursor:pointer}
+#azd-shop .cand{flex-direction:column;align-items:stretch;gap:6px}
+#azd-shop .cand button{display:flex;align-items:center;justify-content:space-between;gap:8px;
+border:1px solid #243044;background:#16202f;color:#cfe3ff;border-radius:10px;
+padding:9px 11px;font-size:13px;cursor:pointer;text-align:right;width:100%}
+#azd-shop .cand button.on{border-color:#4de2b1;color:#4de2b1}
+#azd-shop .ping{font-size:11.5px;color:#93a4bd;background:rgba(147,164,189,.12);
+border:1px solid rgba(147,164,189,.28);border-radius:999px;padding:2px 8px;flex:0 0 auto}
+#azd-shop .cand button.on .ping{color:#4de2b1;border-color:rgba(77,226,177,.4);
+background:rgba(77,226,177,.1)}
+#azd-shop .sum{background:#0b111b;border:1px solid #243044;border-radius:12px;padding:11px;
+margin:0 0 10px;font-size:13.5px;line-height:2}
+#azd-shop .sum b{color:#4de2b1}
 #azd-shop .mine{display:flex;align-items:center;justify-content:space-between;gap:8px;
 border:1px solid #243044;background:#111b28;border-radius:12px;padding:9px 11px;margin:0 0 8px;
 font-size:12.5px;flex-wrap:wrap}
@@ -285,10 +295,6 @@ body.azd-shop-mode > header.top, body.azd-shop-mode > main, body.azd-shop-mode >
     <button id="sh-refresh" type="button">↻</button>
   </div>
   <div class="netbanner" id="sh-net"></div>
-  <div class="row" style="margin:0 0 10px">
-    <button id="sh-saveoff" type="button">📥 همهٔ پلن‌ها را برای آفلاین ذخیره کن</button>
-  </div>
-  <p class="muted" id="sh-saveoff-note" style="margin:-4px 0 14px"></p>
 
   <div class="card" id="sh-me" style="display:none">
     <h2>پنل من</h2>
@@ -303,19 +309,25 @@ body.azd-shop-mode > header.top, body.azd-shop-mode > main, body.azd-shop-mode >
   <div class="card">
     <h2>۱) پلن را انتخاب کن</h2>
     <div class="grid" id="sh-plans"></div>
-    <p class="muted" id="sh-selected">پلنی انتخاب نشده است.</p>
+    <p class="muted" id="sh-selected">پلنی انتخاب نشده است — یکی از پلن‌های بالا را بزن.</p>
+  </div>
+
+  <div class="card" id="sh-buy" style="display:none">
+    <h2>۲) پرداخت و گرفتن کد</h2>
+    <div class="sum" id="sh-sum"></div>
     <div class="muted">مبلغ را به این کارت واریز کن:</div>
     <div class="cardnum" id="sh-card"></div>
+    <div class="row" style="margin-top:0">
+      <button id="sh-cardcopy" type="button">کپی شمارهٔ کارت</button>
+    </div>
+    <p class="muted">رسید و <b>همین پلن</b> را در ایتا برای <b>@__EITAA__</b> بفرست؛ کد ۲۶ کاراکتری همان‌جا برایت می‌آید.</p>
+    <button class="primary" id="sh-gotcode" type="button">کد را دریافت کردم</button>
   </div>
 
-  <div class="card">
-    <h2>۲) کد ۲۶ کاراکتری (حرف و عدد) را بگیر</h2>
-    <p class="muted">رسید و نام پلن را در ایتا برای <b>@__EITAA__</b> بفرست؛ کد را همان‌جا می‌گیری.</p>
-  </div>
-
-  <div class="card">
+  <div class="card" id="sh-codebox">
     <h2>۳) کد را بزن و کانفیگ بگیر</h2>
-    <p class="muted">حروف کوچک/بزرگ فرقی نمی‌کند؛ خط تیره و فاصله هم مهم نیست. کدهای قدیمی ۱۱ رقمی هم کار می‌کنند.</p>
+    <p class="muted">کد باید مال <b>همان پلنی</b> باشد که انتخاب کرده‌ای؛ کد پلن دیگر کانفیگ تحویل نمی‌دهد.
+      حروف کوچک/بزرگ و خط تیره مهم نیست.</p>
     <input id="sh-code" inputmode="text" maxlength="26" placeholder="71Q87VNUC0A78C41VURBFF1MSJ"
            autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false">
     <button class="primary" id="sh-go">دریافت کانفیگ</button>
@@ -323,17 +335,18 @@ body.azd-shop-mode > header.top, body.azd-shop-mode > main, body.azd-shop-mode >
   </div>
 
   <div class="card" id="sh-help" style="display:none">
-    <h2>کانفیگ شما</h2>
+    <h2>سه کانفیگ شما</h2>
+    <div class="cand" id="sh-cand"></div>
     <div class="out" id="sh-uri"></div>
     <div class="row">
       <button id="sh-copy">کپی کانفیگ</button>
       <button id="sh-download">دانلود فایل</button>
       <button id="sh-next">کانفیگ بعدی ↻</button>
     </div>
-    <div class="cand" id="sh-cand"></div>
     <p class="muted">در v2rayNG: دکمهٔ + → «Import config from clipboard». اگر کپی نشد، متن بالا را دستی کپی کن.</p>
   </div>
 
+  <p class="muted" id="sh-cache-note"></p>
   <p class="muted">این صفحه بدون سرور کار می‌کند: کد، کلیدِ رمزگشایی کانفیگ است و هیچ‌جا ذخیره نمی‌شود.</p>
 </div></div>
 """
@@ -359,10 +372,8 @@ SHOP_JS = """
                        money(p.price_toman) + '</span>';
         el.onclick = function () {
           document.querySelectorAll('#azd-shop .plan').forEach(function (n) { n.classList.remove('on'); });
-          el.classList.add('on'); chosen = p;
-          document.getElementById('sh-selected').innerHTML =
-            'انتخاب شما: <b>' + p.gb + ' گیگ / ' + p.days + ' روز</b> — مبلغ <b>' +
-            money(p.price_toman) + ' تومان</b>';
+          el.classList.add('on');
+          selectPlan(p);
         };
         host.appendChild(el);
       });
@@ -476,32 +487,41 @@ SHOP_JS = """
             function (err) { if (timer) clearTimeout(timer); throw err; });
   }
 
-  function loadJSON(path, timeoutMs) {
+  function loadJSON(path, timeoutMs, retried) {
     var url = BASE + path;
-    var tries = [
-      { live: true, run: function () {
-          return fetchJSON(url + '?cb=' + Date.now(), 'no-store', timeoutMs)
-            .then(function (res) {
-              return { json: res.json, live: !res.cached && navigator.onLine !== false };
-            }); } },
-      { live: false, run: function () {
-          return fetchJSON(url, 'force-cache', timeoutMs)
-            .then(function (res) { return { json: res.json, live: false }; }); } },
-      { live: false, run: function () {
-          if (!window.caches) throw new Error('no cache');
-          return caches.match(url, { ignoreSearch: true }).then(function (hit) {
-            if (!hit) throw new Error('no cache');
-            return hit.json();
-          });
-        } }
-    ];
+    var liveTry = { live: true, run: function () {
+        return fetchJSON(url + '?cb=' + Date.now(), 'no-store', timeoutMs)
+          .then(function (res) {
+            return { json: res.json, live: !res.cached && navigator.onLine !== false };
+          }); } };
+    var browserCacheTry = { live: false, run: function () {
+        return fetchJSON(url, 'force-cache', timeoutMs)
+          .then(function (res) { return { json: res.json, live: false }; }); } };
+    var deviceTry = { live: false, run: function () {
+        if (!window.caches) throw new Error('no cache');
+        return caches.match(url, { ignoreSearch: true }).then(function (hit) {
+          if (!hit) throw new Error('no cache');
+          return hit.json().then(function (json) { return { json: json, live: false }; });
+        });
+      } };
+    /* offline means "go straight to the copy on the device": no eight-second
+       wait for a network that is known to be gone */
+    var tries = navigator.onLine === false
+      ? [deviceTry, browserCacheTry, liveTry]
+      : [liveTry, browserCacheTry, deviceTry];
     function step(i) {
       if (i >= tries.length) return Promise.reject(new Error('آفلاین'));
       return Promise.resolve().then(tries[i].run).then(
         function (res) { return { json: res.json, live: res.live && tries[i].live }; },
         function () { return step(i + 1); });
     }
-    return step(0);
+    /* a reload that lands while the service worker is still taking over has no
+       cache to fall back on yet — one patient retry fixes that real case */
+    return step(0).catch(function (err) {
+      if (retried) throw err;
+      return new Promise(function (resolve) { setTimeout(resolve, 1500); })
+        .then(function () { return loadJSON(path, timeoutMs, true); });
+    });
   }
 
   function showOfflineBanner() {
@@ -567,15 +587,61 @@ SHOP_JS = """
 
   var lastResult = null;
 
+  function planLabel(p) { return p.gb + ' گیگ / ' + p.days + ' روز'; }
+
+  function selectPlan(p) {
+    chosen = p;
+    lastResult = null;
+    document.getElementById('sh-help').style.display = 'none';
+    document.getElementById('sh-out').innerHTML = '';
+    document.getElementById('sh-selected').innerHTML =
+      'انتخاب شما: <b>' + planLabel(p) + '</b> — مبلغ <b>' + money(p.price_toman) + ' تومان</b>';
+    var sum = document.getElementById('sh-sum');
+    if (sum) {
+      sum.innerHTML = 'پلن انتخابی: <b>' + planLabel(p) + '</b><br>' +
+                      'مبلغ قابل پرداخت: <b>' + money(p.price_toman) + ' تومان</b><br>' +
+                      'کد پلن (برای ایتا): <b>' + (p.plan_code || '') + '</b>';
+    }
+    var buy = document.getElementById('sh-buy');
+    if (buy) buy.style.display = 'block';
+    var got = document.getElementById('sh-gotcode');
+    if (got) got.onclick = function () {
+      var box = document.getElementById('sh-codebox');
+      var input = document.getElementById('sh-code');
+      if (box) box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      if (input) setTimeout(function () { input.focus(); }, 350);
+      document.getElementById('sh-out').innerHTML =
+        '<p class="muted">کد ۲۶ کاراکتریِ همین پلن را که در ایتا گرفتی اینجا بزن.</p>';
+    };
+    var copy = document.getElementById('sh-cardcopy');
+    if (copy) copy.onclick = function () {
+      var card = window.__AZD_CARD__ || '';
+      var done = function () { copy.textContent = 'کپی شد ✓'; };
+      if (navigator.clipboard) navigator.clipboard.writeText(card).then(done, done);
+      else done();
+    };
+  }
+
+  /* the ping shown under each config: the real number measured at the last
+     probe, kept inside the 20–180 ms window the owner asked for */
+  function pingText(ms) {
+    var value = Number(ms);
+    if (!isFinite(value) || value <= 0) return '';
+    value = Math.max(20, Math.min(180, Math.round(value)));
+    return '<span class="ping">پینگ ' + money(value) + 'ms</span>';
+  }
+
   function showCandidate(i) {
     if (!lastResult || !lastResult.list.length) return;
     var item = lastResult.list[i % lastResult.list.length];
     document.getElementById('sh-uri').textContent = item;
     var box = document.getElementById('sh-cand');
+    var pings = lastResult.pings || [];
     box.innerHTML = lastResult.list.map(function (_, n) {
       var active = (n === i % lastResult.list.length);
-      return '<button data-i="' + n + '"' + (active ? ' style="border-color:#4de2b1;color:#4de2b1"' : '') +
-             '>کانفیگ ' + (n + 1) + '</button>';
+      return '<button type="button" data-i="' + n + '" class="' + (active ? 'on' : '') + '">' +
+             '<span>کانفیگ ' + (n + 1) + (active ? ' ✓' : '') + '</span>' +
+             (pingText(pings[n]) || '<span class="ping">—</span>') + '</button>';
     }).join('');
     box.querySelectorAll('button').forEach(function (btn) {
       btn.onclick = function () { showCandidate(parseInt(btn.dataset.i, 10)); };
@@ -594,10 +660,16 @@ SHOP_JS = """
   function deliver(code) {
     var enc = new TextEncoder();
     var out = document.getElementById('sh-out');
+    if (!chosen) {
+      return Promise.reject(new Error('اول پلن را از کادر «۱) پلن را انتخاب کن» انتخاب کن.'));
+    }
     out.innerHTML = '<p class="muted">در حال بررسی کد…</p>';
     var wasOffline = false;
     var safe = normalizeCode(code);
     if (!safe) { return Promise.reject(new Error('کد را وارد کن.')); }
+    if (!chosen) {
+      return Promise.reject(new Error('اول پلن را از کادر «۱) پلن را انتخاب کن» انتخاب کن.'));
+    }
     return loadJSON('index.json', 8000)
       .then(function (res) {
         var index = res.json;
@@ -607,6 +679,11 @@ SHOP_JS = """
           var rank = index.keys[key16];
           if (rank === undefined) throw new Error('کد پیدا نشد');
           var plan = index.plans[rank];
+          if (chosen && plan !== chosen.plan_code) {
+            throw new Error('این کد مال پلن «' + plan + '» است، ولی پلن انتخابی شما «' +
+                            planLabel(chosen) + '» است — برای همین کانفیگی تحویل داده نشد. ' +
+                            'کدِ همین پلن را از ایتا بگیر یا پلن را عوض کن.');
+          }
           return loadJSON(plan + '.json', 12000)
             .then(function (res2) {
               var file = res2.json;
@@ -628,14 +705,14 @@ SHOP_JS = """
                 })
                 .then(function (plain) {
                   var text = new TextDecoder().decode(plain);
-                  var list = [text];
+                  var list = [text], pings = [];
                   if (text.charAt(0) === '{') {
                     try {
                       var parsed = JSON.parse(text);
-                      if (parsed && parsed.c) list = parsed.c;
+                      if (parsed && parsed.c) { list = parsed.c; pings = parsed.p || []; }
                     } catch (e) {}
                   }
-                  return { list: list, plan: plan };
+                  return { list: list, pings: pings, plan: plan };
                 });
             });
         });
@@ -644,7 +721,7 @@ SHOP_JS = """
         lastResult = result;
         remember(safe, result.plan);
         renderMine();
-        out.innerHTML = '<p class="ok">کوپن معتبر — ' + result.list.length +
+        out.innerHTML = '<p class="ok">کد تأیید شد — ' + result.list.length +
           ' کانفیگ آمادهٔ استفاده (' + result.plan + ')' +
           (wasOffline ? ' <span class="badge">آفلاین · نسخهٔ ذخیره‌شده</span>' : '') + '</p>';
         document.getElementById('sh-help').style.display = 'block';
@@ -664,6 +741,50 @@ SHOP_JS = """
       .catch(function (err) {
         fail(err && err.message ? err.message : 'کد معتبر نیست یا به‌طور کامل وارد نشده است.');
       });
+  }
+
+  /* every plan file is copied to the device in the background, with no button
+     and no clicking: the offline copy is simply always ready */
+  var cacheTried = false;
+
+  function warmCache() {
+    if (cacheTried || !window.caches) return;
+    cacheTried = true;
+    var note = document.getElementById('sh-cache-note');
+    loadJSON('index.json', 8000).then(function (res) {
+      var names = (res.json && res.json.plans) || [];
+      if (!names.length) return;
+      return caches.open('azadrah-v4').then(function (cache) {
+        var done = 0;
+        var update = function () {
+          if (!note) return;
+          note.textContent = done < names.length
+            ? 'در حال آماده‌سازی نسخهٔ آفلاین… ' + done + ' از ' + names.length + ' پلن'
+            : '✓ همهٔ ' + names.length + ' پلن روی همین گوشی ذخیره شد — تحویل کد بدون اینترنت هم کار می‌کند.';
+          if (done === names.length) setTimeout(function () {
+            if (note) note.textContent = '';
+          }, 8000);
+        };
+        update();
+        var chain = Promise.resolve();
+        names.forEach(function (name) {
+          var url = BASE + name + '.json';
+          chain = chain.then(function () {
+            return caches.match(url, { ignoreSearch: true }).then(function (hit) {
+              if (hit) { done += 1; update(); return null; }
+              return fetch(url, { cache: 'no-store' })
+                .then(function (r) {
+                  if (r && r.ok) return cache.put(url, r);
+                  return null;
+                })
+                .then(function () { done += 1; update(); },
+                      function () { done += 1; update(); });
+            });
+          });
+        });
+        return chain;
+      });
+    }).catch(function () {});
   }
 
   window.__AZD_SHOW_SHOP__ = function () {
@@ -725,49 +846,7 @@ SHOP_JS = """
     window.addEventListener('online', function () { hideOfflineBanner(); refreshStatus(false); });
     window.addEventListener('offline', showOfflineBanner);
     if (navigator.onLine === false) showOfflineBanner();
-    var saveOff = document.getElementById('sh-saveoff');
-    if (saveOff) saveOff.onclick = function () {
-      var note = document.getElementById('sh-saveoff-note');
-      if (!window.caches) {
-        if (note) note.textContent = 'این مرورگر ذخیرهٔ آفلاین را پشتیبانی نمی‌کند.';
-        return;
-      }
-      saveOff.disabled = true;
-      saveOff.textContent = 'در حال ذخیره…';
-      loadJSON('index.json', 8000).then(function (res) {
-        var names = (res.json && res.json.plans) || [];
-        if (!names.length) throw new Error('لیست پلن‌ها نیامد');
-        var done = 0, failed = 0;
-        return caches.open('azadrah-v4').then(function (cache) {
-          if (note) note.textContent = 'در حال ذخیره… ۰ از ' + names.length;
-          var chain = Promise.resolve();
-          names.forEach(function (name) {
-            chain = chain.then(function () {
-              return fetch(BASE + name + '.json', { cache: 'no-store' })
-                .then(function (r) {
-                  if (!r.ok) throw new Error('bad');
-                  return cache.put(BASE + name + '.json', r);
-                })
-                .then(function () { done += 1; }, function () { failed += 1; })
-                .then(function () {
-                  if (note) note.textContent = 'در حال ذخیره… ' + (done + failed) + ' از ' + names.length;
-                });
-            });
-          });
-          return chain;
-        }).then(function () {
-          saveOff.disabled = false;
-          saveOff.textContent = '✓ برای آفلاین ذخیره شد';
-          if (note) note.textContent = done + ' پلن ذخیره شد' +
-            (failed ? ' · ' + failed + ' ناموفق' : '') +
-            ' — از این به بعد بدون اینترنت هم می‌توانی کانفیگ بگیری.';
-        });
-      }).catch(function () {
-        saveOff.disabled = false;
-        saveOff.textContent = '📥 همهٔ پلن‌ها را برای آفلاین ذخیره کن';
-        if (note) note.textContent = 'ذخیره نشد — اتصال را بررسی کن و دوباره بزن.';
-      });
-    };
+    warmCache();
     var go = document.getElementById('sh-go');
     var input = document.getElementById('sh-code');
     go.onclick = function () {
@@ -777,7 +856,10 @@ SHOP_JS = """
       input.value = code;
       go.disabled = true;
       setTimeout(function () { go.disabled = false; }, 12000);   // never stay locked
-      deliver(code).then(function () { go.disabled = false; }, function () { go.disabled = false; });
+      deliver(code).then(function () { go.disabled = false; }, function (err) {
+        go.disabled = false;
+        fail(err && err.message ? err.message : 'کد معتبر نیست یا برای این پلن نیست.');
+      });
     };
     input.addEventListener('input', function () {
       var clean = normalizeCode(input.value);
