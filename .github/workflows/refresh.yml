@@ -5,7 +5,7 @@ name: refresh-delivery
 # result is committed. GitHub Pages publishes it automatically.
 on:
   schedule:
-    - cron: "17 */6 * * *"      # every six hours
+    - cron: "*/15 * * * *"      # every 15 minutes (GitHub minimum is 5)
   workflow_dispatch:
   push:
     paths:
@@ -33,7 +33,7 @@ jobs:
       - name: Rebuild delivery files
         env:
           AZD_CODES_KEY: ${{ secrets.AZD_CODES_KEY }}
-        run: python deploy/refresh_delivery.py --budget 900
+        run: python deploy/refresh_delivery.py --budget 600
       - name: Commit if changed
         run: |
           git config user.name "azadrah-bot"
