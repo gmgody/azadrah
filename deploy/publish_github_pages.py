@@ -80,13 +80,25 @@ def live_mirrors() -> list[str]:
 
 
 def live_plans() -> list[dict]:
+    """Always the 28 locked plans — computed locally, never fetched from a
+    server that might be down (an empty list once wiped the shop's plan grid)."""
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
+    try:
+        from app.services.pricing import catalogue
+        found = catalogue()
+        if len(found) == 28:
+            return found
+    except Exception:                                   # noqa: BLE001
+        found = []
     try:
         with urllib.request.urlopen(f"{LOCAL_API}/api/plans", timeout=10) as response:
             data = json.loads(response.read())
         plans = data.get("plans", data) if isinstance(data, dict) else data
-        return [p for p in plans if isinstance(p, dict) and p.get("price_toman")]
+        plans = [p for p in plans if isinstance(p, dict) and p.get("price_toman")]
+        return plans or found
     except (urllib.error.URLError, OSError, json.JSONDecodeError):
-        return []
+        return found
 
 
 def git_blob_sha(content: bytes) -> str:
