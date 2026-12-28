@@ -71,7 +71,7 @@ jobs:
             echo "batch is only ${AGE}s old — skipping the probe run"
             exit 0
           fi
-          python deploy/refresh_delivery.py --budget 600
+          python deploy/refresh_delivery.py --budget 600 --per-plan 400
 
       - name: Commit if changed
         run: |
