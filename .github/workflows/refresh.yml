@@ -67,7 +67,7 @@ jobs:
           AZD_CODES_KEY: ${{ secrets.AZD_CODES_KEY }}
         run: |
           AGE=${{ steps.age.outputs.age }}
-          if [ "$AGE" -lt 540 ]; then
+          if [ "$AGE" -lt 300 ]; then
             echo "batch is only ${AGE}s old — skipping the probe run"
             exit 0
           fi
@@ -75,15 +75,28 @@ jobs:
 
       - name: Commit if changed
         run: |
+          set -e
           git config user.name "azadrah-bot"
           git config user.email "bot@azadrah.local"
           git add docs/deliver
           if git diff --cached --quiet; then
             echo "no change"
-          else
-            git commit -m "refresh delivery: $(date -u +%FT%TZ)"
-            git push
+            exit 0
           fi
+          git commit -m "refresh delivery: $(date -u +%FT%TZ)"
+          # another run (or the owner's own publish) may have committed meanwhile:
+          # rebase on top of it instead of losing this refresh
+          for attempt in 1 2 3 4 5; do
+            if git push; then
+              echo "delivery pushed (attempt $attempt)"
+              exit 0
+            fi
+            echo "push rejected — rebasing on origin/main (attempt $attempt)"
+            git pull --rebase --autostash origin main || git rebase --abort || true
+            sleep 5
+          done
+          echo "push kept failing — the next run will publish this batch"
+          exit 1
 
       - name: Keep the 15-minute chain alive
         if: always()
@@ -99,7 +112,7 @@ jobs:
           python - <<'PY'
           import os, time
           start = int(os.environ.get('START') or time.time())
-          wait = 13 * 60 - (time.time() - start)      # 13 min, leaving slack for the run itself
+          wait = 11 * 60 - (time.time() - start)      # 11 min, leaving slack for the run itself
           if wait > 0:
               print('sleeping %d s before dispatching the next run' % wait, flush=True)
               time.sleep(min(wait, 1200))
