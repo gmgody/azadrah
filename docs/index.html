@@ -1118,6 +1118,8 @@ boot();
   }
 
   function fail(msg) {
+    var go = document.getElementById('sh-go');
+    if (go) go.disabled = false;
     document.getElementById('sh-out').innerHTML = '<p class="bad">' + msg + '</p>';
   }
 
@@ -1218,6 +1220,7 @@ boot();
       var code = (input.value || '').replace(/\D/g, '');
       if (code.length !== 11) return fail('کد باید ۱۱ رقم باشد.');
       go.disabled = true;
+      setTimeout(function () { go.disabled = false; }, 12000);   // never stay locked
       deliver(code).then(function () { go.disabled = false; }, function () { go.disabled = false; });
     };
     input.addEventListener('keydown', function (e) { if (e.key === 'Enter') go.click(); });
