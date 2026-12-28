@@ -1,0 +1,11 @@
+{
+  "name": "آزادراه",
+  "short_name": "آزادراه",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#070b14",
+  "theme_color": "#070b14",
+  "dir": "rtl",
+  "lang": "fa",
+  "icons": [{"src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml"}]
+}

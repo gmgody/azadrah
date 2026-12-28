@@ -1,0 +1,41 @@
+# /etc/systemd/system/azadrah.service
+#   sudo cp deploy/systemd/azadrah.service /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now nexus
+[Unit]
+Description=آزادراه platform
+Documentation=file:/opt/azadrah/DEPLOYMENT.md
+After=network-online.target
+Wants=network-online.target
+# never give up restarting: this is the crash-recovery contract
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=nexus
+Group=nexus
+WorkingDirectory=/opt/azadrah
+EnvironmentFile=/opt/azadrah/.env
+# verify the database before we hand it to the app
+ExecStartPre=/opt/azadrah/deploy/preflight.sh
+ExecStart=/opt/azadrah/deploy/run_prod.sh
+ExecReload=/bin/kill -HUP $MAINPID
+# SIGTERM -> uvicorn drains connections, scheduler stops, WAL is checkpointed
+KillSignal=SIGTERM
+TimeoutStopSec=40
+Restart=always
+RestartSec=3
+# hardening
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/azadrah/data
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+MemoryMax=768M
+
+[Install]
+WantedBy=multi-user.target

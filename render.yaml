@@ -1,0 +1,20 @@
+# Render free web service + external Postgres (free filesystem is ephemeral).
+services:
+  - type: web
+    name: azadrah
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: AZD_ENV
+        value: production
+      - key: AZD_SECRET_KEY
+        generateValue: true
+      - key: AZD_OWNER_KEY
+        sync: false
+      - key: AZD_DATA_DIR
+        value: /tmp/azadrah-data
+      - key: FORWARDED_ALLOW_IPS
+        value: "*"
+      - key: DATABASE_URL      # REQUIRED on Render: postgresql+psycopg://…?sslmode=require
+        sync: false

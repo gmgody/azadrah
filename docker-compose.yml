@@ -1,0 +1,15 @@
+services:
+  azadrah:
+    build: .
+    container_name: azadrah
+    restart: unless-stopped
+    ports: ["8000:8000"]
+    env_file: [.env]
+    volumes: ["azadrah-data:/data"]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+volumes:
+  azadrah-data:

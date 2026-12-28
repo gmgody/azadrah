@@ -1,0 +1,10 @@
+[Unit]
+Description=Nightly آزادراه backup (03:15 UTC) + weekly restore drill
+
+[Timer]
+OnCalendar=*-*-* 03:15:00 UTC
+Persistent=true
+RandomizedDelaySec=120
+
+[Install]
+WantedBy=timers.target

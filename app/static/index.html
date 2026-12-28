@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>آزادراه — کانفیگ پرسرعت با تحویل خودکار</title>
+<meta name="description" content="آزادراه: خرید کانفیگ تست و اشتراک با حجم و زمان دلخواه، تحویل با کد یک‌بارمصرف، و دستیار هوش مصنوعی.">
+<meta name="theme-color" content="#070b14">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <span class="logo">آ</span>
+    <div>
+      <strong>آزادراه</strong>
+      <small>دسترسی آزاد به اینترنت</small>
+    </div>
+  </div>
+  <div class="top-right">
+    <span id="status-chip" class="chip">در حال بررسی…</span>
+    <button id="logout-btn" class="ghost hidden" type="button">خروج</button>
+  </div>
+</header>
+
+<main>
+  <!-- ============ auth ============ -->
+  <section id="view-auth" class="card auth">
+    <h1 id="auth-title">ورود / ساخت حساب</h1>
+    <p class="muted" id="device-hint">در حال شناسایی این مرورگر…</p>
+    <div class="tabs">
+      <button class="tab active" data-authtab="login" type="button">ورود</button>
+      <button class="tab" data-authtab="register" type="button">حساب جدید</button>
+    </div>
+    <form id="login-form" class="stack">
+      <label>نام کاربری<input id="login-username" autocomplete="username" required></label>
+      <label>رمز<input id="login-password" type="password" autocomplete="current-password" required></label>
+      <button class="primary" type="submit">ورود</button>
+    </form>
+    <form id="register-form" class="stack hidden">
+      <label>نام کاربری<input id="reg-username" autocomplete="username" required minlength="3" maxlength="24"
+        placeholder="مثلاً ali_77 یا علی"></label>
+      <label>رمز (حداقل ۸ کاراکتر)<input id="reg-password" type="password" autocomplete="new-password"
+        required minlength="8"></label>
+      <p class="hint">بدون ایمیل و بدون شماره. هر نفر فقط یک حساب می‌تواند بسازد و همین مرورگر به آن حساب گره می‌خورد.</p>
+      <button class="primary" type="submit">ساخت حساب</button>
+    </form>
+    <p id="auth-error" class="error hidden"></p>
+  </section>
+
+  <!-- ============ app ============ -->
+  <nav id="tabs" class="tabs main-tabs hidden">
+    <button class="tab active" data-view="test" type="button">تست رایگان</button>
+    <button class="tab" data-view="shop" type="button">خرید</button>
+    <button class="tab" data-view="orders" type="button">سفارش‌ها</button>
+    <button class="tab" data-view="ai" type="button">هوش مصنوعی</button>
+    <button class="tab" data-view="access" type="button">راه دسترسی</button>
+  </nav>
+
+  <section id="view-test" class="view hidden">
+    <div class="card">
+      <h2>کانفیگ تست</h2>
+      <p class="muted">هر حساب یک‌بار می‌تواند کانفیگ تست <b id="test-quota-label">۵۰</b> مگابایتی بگیرد؛
+        همین حجم برای سنجش کیفیت کافی است.</p>
+      <div id="test-body"></div>
+    </div>
+  </section>
+
+  <section id="view-shop" class="view hidden">
+    <div class="card">
+      <h2>خرید اشتراک</h2>
+      <p class="muted">حجم و مدت را انتخاب کنید؛ قیمت پایه: <b>۲ گیگ / ۱ روزه = ۵۰۰٬۰۰۰ تومان</b> و بقیه پلن‌ها بر همین اساس.</p>
+      <div class="field"><span class="field-label">حجم</span><div id="volume-chips" class="chips"></div></div>
+      <div class="field"><span class="field-label">مدت</span><div id="duration-chips" class="chips"></div></div>
+      <div class="price-box">
+        <div><small>پلن انتخابی</small><strong id="plan-name">—</strong></div>
+        <div><small>مبلغ</small><strong id="plan-price">—</strong></div>
+      </div>
+      <button id="create-order" class="primary" type="button">ثبت سفارش و دریافت اطلاعات پرداخت</button>
+      <p id="shop-error" class="error hidden"></p>
+    </div>
+    <div id="payment-card" class="card hidden"></div>
+  </section>
+
+  <section id="view-orders" class="view hidden">
+    <div class="card">
+      <h2>سفارش‌های من</h2>
+      <div id="orders-body" class="stack"></div>
+    </div>
+  </section>
+
+  <section id="view-ai" class="view hidden">
+    <div class="card">
+      <h2>دستیار هوش مصنوعی</h2>
+      <p class="muted">چند مدل هوش مصنوعی به‌صورت خودکار و با زنجیرهٔ جایگزین پاسخ می‌دهند.
+        <span id="ai-budget" class="chip small"></span></p>
+      <label class="inline">مدل
+        <select id="ai-provider"></select>
+      </label>
+      <div id="ai-thread" class="thread"></div>
+      <form id="ai-form" class="row">
+        <input id="ai-input" placeholder="سؤالت را بنویس…" autocomplete="off" required>
+        <button class="primary" type="submit">بفرست</button>
+      </form>
+      <p id="ai-error" class="error hidden"></p>
+    </div>
+  </section>
+
+  <section id="view-access" class="view hidden">
+    <div class="card">
+      <h2>راه‌های دسترسی</h2>
+      <p class="muted">اگر این آدرس باز نشد، از یکی از آدرس‌های زیر استفاده کنید. آدرس‌های جدید در ایتا اعلام می‌شود.</p>
+      <div id="mirrors-body" class="stack"></div>
+      <div class="notice" id="limits-note"></div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div>آزادراه · تحویل خودکار کانفیگ · <a id="foot-eitaa" href="#" rel="noopener">ارتباط در ایتا</a></div>
+  <div class="tiny">هیچ‌گاه رمز خود را برای کسی نفرستید. کد ۱۱ رقمی فقط در همین سایت وارد می‌شود.</div>
+</footer>
+
+<div id="toast" class="toast"></div>
+<script src="/static/app.js"></script>
+</body>
+</html>

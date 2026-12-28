@@ -1,0 +1,37 @@
+# Caddy: automatic HTTPS (Let's Encrypt) + security headers in front of آزادراه.
+#   sudo cp deploy/Caddyfile /etc/caddy/Caddyfile && sudo systemctl reload caddy
+# Replace azadrah.example.com with your domain; Caddy obtains and renews the cert.
+{
+	email you@example.com
+	# Uncomment on a tiny VPS to keep memory low:
+	# auto_https disable_redirects
+}
+
+azadrah.example.com {
+	encode zstd gzip
+	# real client IP for rate limiting + audit logs (app trusts 127.0.0.1)
+	reverse_proxy 127.0.0.1:8000 {
+		header_up X-Forwarded-Proto {scheme}
+		header_up X-Forwarded-For {remote_host}
+		header_up X-Real-IP {remote_host}
+		transport http {
+			read_timeout 60s
+			write_timeout 60s
+		}
+	}
+	log {
+		output file /var/log/caddy/azadrah.log {
+			roll_size 20mb
+			roll_keep 5
+		}
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		-Server
+	}
+	# the app serves its own CSP; never cache token-bearing API responses at the edge
+	@api path /api/*
+	header @api Cache-Control "no-store"
+}

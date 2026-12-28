@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>کنسول مالک — آزادراه</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="logo">آ</span><div><strong>کنسول مالک</strong>
+    <small>فقط برای صاحب سرویس</small></div></div>
+  <span class="chip">noindex</span>
+</header>
+<main>
+  <section class="card">
+    <h2>کلید مالک</h2>
+    <p class="muted">همان مقداری که در <code>AZD_OWNER_KEY</code> گذاشته‌اید. در همین مرورگر ذخیره می‌شود.</p>
+    <div class="row">
+      <input id="owner-key" type="password" placeholder="کلید مالک">
+      <button id="save-key" class="primary" type="button">ذخیره</button>
+    </div>
+    <p id="owner-status" class="hint hidden"></p>
+  </section>
+
+  <section class="card">
+    <h2>وضعیت</h2>
+    <div id="stats" class="kv"></div>
+    <button id="run-cycle" type="button">اجرای فوری چرخهٔ اعتبارسنجی</button>
+  </section>
+
+  <section class="card">
+    <h2>منبع کانفیگ (مجاز)</h2>
+    <p class="muted">فقط منبعی را ثبت کنید که <b>مجوز بازتوزیع</b> آن را دارید: لینک سابسکریپشن یا پنل Marzban.</p>
+    <div class="stack">
+      <label>نام<input id="src-name" placeholder="مثلاً پنل آلمان"></label>
+      <label>نوع<select id="src-kind">
+        <option value="subscription">لینک سابسکریپشن (فقط تحویل کانفیگ)</option>
+        <option value="marzban">پنل Marzban (ساخت خودکار + اندازه‌گیری مصرف)</option>
+      </select></label>
+      <label>آدرس<input id="src-url" placeholder="https://…"></label>
+      <label>توکن پنل (اختیاری)<input id="src-token" placeholder="برای پنل لازم است"></label>
+      <button id="add-source" class="primary" type="button">افزودن منبع</button>
+    </div>
+    <div id="sources" class="stack"></div>
+  </section>
+
+  <section class="card">
+    <h2>کدهای ۱۱ رقمی</h2>
+    <p class="muted">هر پلن ۳۰۰ کد یک‌بارمصرف دارد. فایل CSV فقط همین‌جا قابل دانلود است؛ جای امن نگهش دارید.</p>
+    <div id="code-links" class="stack"></div>
+    <div class="row">
+      <button id="gen-codes" type="button">ساخت کدهای تکمیلی (۳۰۰ در هر پلن)</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>کلید هوش مصنوعی</h2>
+    <p class="muted">هر ارائه‌دهنده که کلیدش ثبت شود، خودکار به زنجیرهٔ پاسخ اضافه می‌شود.</p>
+    <div class="row">
+      <select id="ai-slug"></select>
+      <input id="ai-key" placeholder="کلید API">
+      <button id="save-ai" class="primary" type="button">ثبت</button>
+    </div>
+    <p id="ai-state" class="hint hidden"></p>
+  </section>
+
+  <section class="card">
+    <h2>سفارش‌های منتظر کد</h2>
+    <div id="orders" class="stack"></div>
+  </section>
+</main>
+<div id="toast" class="toast"></div>
+<script src="/static/owner.js"></script>
+</body>
+</html>

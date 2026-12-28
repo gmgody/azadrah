@@ -1,0 +1,33 @@
+# Fly.io Free plan ($5/month allowance): a 256 MB machine runs 24/7 (~$2.19/m),
+# so the 60-second discovery engine never sleeps. A volume keeps SQLite.
+app = "azadrah"
+primary_region = "ams"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  AZD_ENV = "production"
+  AZD_DATA_DIR = "/data"
+  AZD_REFRESH_SECONDS = "60"
+  FORWARDED_ALLOW_IPS = "*"
+  PORT = "8000"
+
+[http_service]
+  internal_port = 8000
+  force_https = true
+  auto_stop_machines = false
+  min_machines_running = 1
+  [http_service.checks]
+    [http_service.checks.health]
+      path = "/api/health"
+      interval = "30s"
+      timeout = "5s"
+
+[[mounts]]
+  source = "azadrah_data"
+  destination = "/data"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"

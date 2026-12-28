@@ -1,0 +1,13 @@
+[Unit]
+Description=آزادراه database backup
+After=azadrah.service
+
+[Service]
+Type=oneshot
+User=nexus
+Group=nexus
+WorkingDirectory=/opt/azadrah
+EnvironmentFile=/opt/azadrah/.env
+ExecStart=/opt/azadrah/deploy/backup.sh
+Nice=10
+IOSchedulingClass=idle

@@ -1,0 +1,189 @@
+{
+  "base": "https://ba140aa89d88ea.app.lhr.life",
+  "at": "2026-12-27T21:55:26Z",
+  "results": [
+    {
+      "check": "website-loads",
+      "status": "PASS",
+      "detail": "HTTP 200",
+      "required": true
+    },
+    {
+      "check": "security-headers",
+      "status": "PASS",
+      "detail": "csp=present, nosniff=yes",
+      "required": true
+    },
+    {
+      "check": "payment-instructions",
+      "status": "PASS",
+      "detail": "card=6037991928521081 eitaa=@Tp11zz",
+      "required": true
+    },
+    {
+      "check": "test-quota-50mb",
+      "status": "PASS",
+      "detail": "50.0 MB per account",
+      "required": true
+    },
+    {
+      "check": "price-grid",
+      "status": "PASS",
+      "detail": "28 plans, volumes 2–100 GB × 1–30 days",
+      "required": true
+    },
+    {
+      "check": "price-anchor",
+      "status": "PASS",
+      "detail": "2 GB / 1 day = 500,000 toman",
+      "required": true
+    },
+    {
+      "check": "backend-health",
+      "status": "PASS",
+      "detail": "HTTP 200, status=ok",
+      "required": true
+    },
+    {
+      "check": "database",
+      "status": "PASS",
+      "detail": "database=up",
+      "required": true
+    },
+    {
+      "check": "config-engine",
+      "status": "PASS",
+      "detail": "cycles every 60s, last=2026-12-27T21:52:54.280664+00:00",
+      "required": true
+    },
+    {
+      "check": "inventory-pipeline",
+      "status": "PASS",
+      "detail": "approved=6179 (probed), sellable=6156, demo=23",
+      "required": true
+    },
+    {
+      "check": "register-without-email-or-phone",
+      "status": "PASS",
+      "detail": "HTTP 201, user=verifyb16c8d",
+      "required": true
+    },
+    {
+      "check": "one-account-per-person",
+      "status": "PASS",
+      "detail": "second signup HTTP 409",
+      "required": true
+    },
+    {
+      "check": "session",
+      "status": "PASS",
+      "detail": "HTTP 200",
+      "required": true
+    },
+    {
+      "check": "test-slot-configuration",
+      "status": "PASS",
+      "detail": "quota=50.0 MB, claimed=False",
+      "required": true
+    },
+    {
+      "check": "test-slot-delivery",
+      "status": "PASS",
+      "detail": "real 50 MB config delivered (ss://…), measured=False",
+      "required": true
+    },
+    {
+      "check": "order-created",
+      "status": "PASS",
+      "detail": "ref=AZA5U7QC amount=3980000",
+      "required": true
+    },
+    {
+      "check": "code-validation",
+      "status": "PASS",
+      "detail": "bogus code rejected with HTTP 422",
+      "required": true
+    },
+    {
+      "check": "ai-catalogue",
+      "status": "PASS",
+      "detail": "25 providers, configured=0",
+      "required": true
+    },
+    {
+      "check": "ai-chat",
+      "status": "SKIP",
+      "detail": "no key configured — honest 503 instead of a fake answer (هیچ سرویس‌دهندهٔ هوش مصنوعی پیکربندی نشد)",
+      "required": true
+    },
+    {
+      "check": "access-page",
+      "status": "PASS",
+      "detail": "mirrors + explicit limits statement",
+      "required": true
+    },
+    {
+      "check": "public-mirror-advertised",
+      "status": "PASS",
+      "detail": "2 https mirror(s): ba140aa89d88ea.app.lhr.life, ahsjj-35-233-165-92.run.pinggy-free.link",
+      "required": false
+    },
+    {
+      "check": "public-mirror-reachable",
+      "status": "PASS",
+      "detail": "HTTP [200, 200] for 2 advertised mirror(s)",
+      "required": false
+    },
+    {
+      "check": "permanent-portal",
+      "status": "PASS",
+      "detail": "https://azadrah.deed.page/ HTTP 200, 0 live address(es) listed",
+      "required": false
+    },
+    {
+      "check": "owner-console-protected",
+      "status": "PASS",
+      "detail": "without key: HTTP 401",
+      "required": true
+    },
+    {
+      "check": "owner-issues-11-digit-code",
+      "status": "PASS",
+      "detail": "code=00…51 (11 digits)",
+      "required": true
+    },
+    {
+      "check": "paid-order-delivered",
+      "status": "PASS",
+      "detail": "order AZA5U7QC delivered a real config (vmess://…) quota=10 GiB",
+      "required": true
+    },
+    {
+      "check": "code-single-use",
+      "status": "PASS",
+      "detail": "second redemption HTTP 409",
+      "required": true
+    },
+    {
+      "check": "owner-console-works",
+      "status": "PASS",
+      "detail": "HTTP 200, users=15",
+      "required": true
+    },
+    {
+      "check": "engine-cycles-live",
+      "status": "PASS",
+      "detail": "2026-12-27T21:54:04.061908+00:00 -> 2026-12-27T21:55:17.675857+00:00",
+      "required": true
+    },
+    {
+      "check": "tls",
+      "status": "PASS",
+      "detail": "valid certificate, 188 days left",
+      "required": true
+    }
+  ],
+  "skipped": [
+    "ai-chat"
+  ]
+}
